@@ -1,0 +1,820 @@
+<div class="cinematica-app">
+  <div class="hero">
+    <div>
+      <div class="eyebrow"><i></i>Tema 13 · Marcha y carrera</div>
+      <h1>13.1.4- Descripción cinemática de la marcha</h1>
+      <p class="lead">Explora cómo cambian los ángulos de cadera, rodilla y tobillo durante el ciclo de la marcha.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="kicker">Marcha · plano sagital</div>
+        <h2>Ángulos articulares</h2>
+      </div>
+      <span class="pill">Ángulo (°)</span>
+    </div>
+    <p class="graph-intro">Las tres gráficas comparten el mismo porcentaje del ciclo (línea vertical en el 60 % marca el despegue). El cursor naranja muestra el instante actual.</p>
+    <div class="graphs" id="graphs"></div>
+    <p class="graph-note">Curvas medias digitalizadas a partir de las gráficas de referencia en el plano sagital.</p>
+  </div>
+
+  <div class="control-card">
+    <div class="controlrow">
+      <div class="pct"><span id="percentRead">0</span>% del ciclo · <span id="phaseBadge" class="phase">Contacto inicial</span></div>
+      <div class="buttons">
+        <button type="button" class="btn" id="backBtn" aria-label="Retroceder un porcentaje">‹</button>
+        <button type="button" class="btn play" id="playBtn"><span id="playIcon">▶</span> <span id="playText">Reproducir</span></button>
+        <button type="button" class="btn" id="forwardBtn" aria-label="Avanzar un porcentaje">›</button>
+      </div>
+    </div>
+    <input id="cycleRange" class="range" type="range" min="0" max="100" step="1" value="0" aria-label="Avanzar o retroceder en el ciclo de marcha">
+    <div class="range-labels">
+      <span>0 % · contacto inicial</span>
+      <span>60 % · despegue</span>
+      <span>100 %</span>
+    </div>
+    <div class="phase-buttons">
+      <button type="button" class="phase-btn" data-p="0">Contacto inicial</button>
+      <button type="button" class="phase-btn" data-p="12">Respuesta a carga</button>
+      <button type="button" class="phase-btn" data-p="35">Apoyo medio</button>
+      <button type="button" class="phase-btn" data-p="50">Apoyo terminal</button>
+      <button type="button" class="phase-btn" data-p="60">Despegue (60 %)</button>
+      <button type="button" class="phase-btn" data-p="72">Oscilación media</button>
+    </div>
+    <p class="hint">Arrastra la barra, usa ← → o la rueda sobre la barra. Pulsa una fase para saltar a un instante representativo.</p>
+  </div>
+
+  <div class="insight" aria-live="polite">
+    <div class="infoicon">i</div>
+    <div>
+      <h3 id="obsTitle">Contacto inicial · empieza el apoyo</h3>
+      <p id="obsText">El pie derecho contacta con el suelo por el talón con la cadera flexionada (~34°), la rodilla casi extendida (~8°) y el tobillo en posición neutra (~-2°).</p>
+    </div>
+  </div>
+
+  <div class="card kinematic-diagram">
+    <div class="head">
+      <div>
+        <div class="kicker">Secuencia de movimiento</div>
+        <h2>Vista lateral · pierna derecha</h2>
+      </div>
+    </div>
+    <div class="kinematic-layout">
+      <div>
+        <div class="stage">
+          <svg viewBox="0 0 420 430" role="img" aria-label="Pierna derecha articulada desde la cadera hasta el pie">
+            <defs>
+              <linearGradient id="bone" x1="0" x2="1"><stop stop-color="#f5f6f7"/><stop offset=".5" stop-color="#cbd2da"/><stop offset="1" stop-color="#edf0f2"/></linearGradient>
+              <linearGradient id="hotbone" x1="0" x2="1"><stop stop-color="#ffe5dc"/><stop offset=".5" stop-color="#d99583"/><stop offset="1" stop-color="#f6c2b3"/></linearGradient>
+            </defs>
+            <path d="M42 352H378" stroke="#bdcada" stroke-width="2"/>
+            <path d="M42 359H378" stroke="#e1e8f1" stroke-width="9" opacity=".55"/>
+            <ellipse cx="210" cy="356" rx="115" ry="9" fill="#dfe7f1" opacity=".52"/>
+            <g id="rightLeg" transform="translate(210 145)">
+              <path d="M-30 0H30" stroke="#93a1b4" stroke-width="3" stroke-linecap="round"/>
+              <path d="M-28 -8H28" stroke="#c2ccd8" stroke-width="1.5" stroke-dasharray="3 4"/>
+              <circle cx="0" cy="0" r="14" fill="#fff" stroke="#6f7d90" stroke-width="4"/>
+              <circle cx="0" cy="0" r="5" fill="#e87358"/>
+              <path id="thighHighlight" fill="none" stroke="#ef927e" stroke-opacity=".58" stroke-width="40" stroke-linecap="round"/>
+              <path id="shinHighlight" fill="none" stroke="#ef927e" stroke-opacity=".58" stroke-width="31" stroke-linecap="round"/>
+              <path id="footHighlight" fill="none" stroke="#ef927e" stroke-opacity=".58" stroke-width="23" stroke-linecap="round"/>
+              <path id="femurOutline" fill="none" stroke="#744f4a" stroke-width="13" stroke-linecap="round"/>
+              <path id="femurBone" fill="none" stroke="url(#hotbone)" stroke-width="8" stroke-linecap="round"/>
+              <path id="femurHead" fill="none" stroke="#744f4a" stroke-width="6" stroke-linecap="round"/>
+              <circle id="knee" r="11" fill="#f7ddd6" stroke="#8f574a" stroke-width="3.5"/>
+              <circle id="patella" r="5" fill="#f6c2b3" stroke="#8f574a" stroke-width="2"/>
+              <path id="tibiaOutline" fill="none" stroke="#744f4a" stroke-width="11" stroke-linecap="round"/>
+              <path id="tibiaBone" fill="none" stroke="url(#hotbone)" stroke-width="7" stroke-linecap="round"/>
+              <path id="fibula" fill="none" stroke="#9a695f" stroke-width="3" stroke-linecap="round"/>
+              <circle id="ankle" r="8" fill="#f7ddd6" stroke="#8f574a" stroke-width="3"/>
+              <path id="footOutline" fill="none" stroke="#744f4a" stroke-width="8" stroke-linecap="round"/>
+              <path id="footBone" fill="none" stroke="url(#hotbone)" stroke-width="4.5" stroke-linecap="round"/>
+              <path id="toes" fill="none" stroke="#744f4a" stroke-width="2.4" stroke-linecap="round"/>
+            </g>
+            <text x="37" y="43" fill="#728198" font-size="11" font-weight="800" letter-spacing="1.1">REFERENCIA PROXIMAL DE LA CADERA</text>
+            <path d="M189 47L205 133" stroke="#9ba8ba" stroke-width="1.5"/>
+            <text x="210" y="400" text-anchor="middle" fill="#94a1b4" font-size="10" letter-spacing="1.2">EL PIE DERECHO ES EL ÚNICO APOYO REPRESENTADO</text>
+          </svg>
+        </div>
+        <div class="caption">Solo se muestra la extremidad derecha. Durante el apoyo (0–60 %), el pie pivota sobre el suelo.</div>
+      </div>
+      <div class="diagram-copy" aria-labelledby="anglePhase">
+        <h3 id="anglePhase">Contacto inicial · ángulos articulares al 0 % del ciclo</h3>
+        <p>La postura de la pierna derecha y los valores corresponden exactamente a las curvas medias del ciclo.</p>
+        <div class="rel-list">
+          <div class="rel-row"><b>Cadera</b><span id="angleHip">—</span></div>
+          <div class="rel-row"><b>Rodilla</b><span id="angleKnee">—</span></div>
+          <div class="rel-row"><b>Tobillo</b><span id="angleAnkle">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lower">
+    <div class="card info">
+      <h2>Convención angular</h2>
+      <div class="convs">
+        <div class="conv"><b>Cadera</b><span>Flexión positiva; extensión negativa, respecto a la vertical.</span></div>
+        <div class="conv"><b>Rodilla</b><span>Flexión positiva; 0° indica extensión completa.</span></div>
+        <div class="conv"><b>Tobillo</b><span>Dorsiflexión positiva; flexión plantar negativa (ángulo relativo pierna-pie).</span></div>
+      </div>
+    </div>
+    <div class="card info">
+      <h2>Fases generales</h2>
+      <div class="parts">
+        <div class="part"><b>Apoyo · 0–60 %</b><span>Contacto de talón, apoyo plantar y despegue de antepié (hasta la línea del 60 %).</span></div>
+        <div class="part"><b>Oscilación · 60–100 %</b><span>El pie derecho despega con máxima flexión plantar y avanza en el aire.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="source"><b>Fuente:</b> curvas angulares medias adaptadas para docencia de la figura 11-50, “walking stride”, en Hamill y Knutzen (2009).</p>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  function startCinematicaSim() {
+    const app = document.querySelector('.cinematica-app');
+    if (!app) return;
+
+    if (!document.getElementById('cinematica-styles')) {
+      const css = `
+      .cinematica-app, .cinematica-app * {
+        box-sizing: border-box !important;
+      }
+      .cinematica-app {
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif !important;
+        font-size: 15px !important;
+        line-height: 1.35 !important;
+        color: #17243a !important;
+        background: #f3f6fb !important;
+        max-width: 1200px !important;
+        margin: 8px auto !important;
+        padding: 12px 16px !important;
+        border-radius: 14px !important;
+        border: 1px solid #e1e8f1 !important;
+        text-align: left !important;
+      }
+      .cinematica-app .hero {
+        margin: 0 0 10px 0 !important;
+      }
+      .cinematica-app .eyebrow {
+        display: flex !important;
+        gap: 8px !important;
+        align-items: center !important;
+        color: #2865e9 !important;
+        font-size: 0.72rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.1em !important;
+        text-transform: uppercase !important;
+      }
+      .cinematica-app .eyebrow i {
+        display: inline-block !important;
+        width: 8px !important;
+        height: 8px !important;
+        background: #e87358 !important;
+        border-radius: 50% !important;
+      }
+      .cinematica-app h1 {
+        font-size: clamp(1.25rem, 2.6vw, 1.7rem) !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.03em !important;
+        line-height: 1.15 !important;
+        margin: 4px 0 4px 0 !important;
+        color: #17243a !important;
+      }
+      .cinematica-app .lead {
+        max-width: 760px !important;
+        color: #63738a !important;
+        line-height: 1.4 !important;
+        margin: 0 !important;
+        font-size: 0.88rem !important;
+      }
+      .cinematica-app .card {
+        background: #ffffff !important;
+        border: 1px solid #e1e8f1 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 6px 18px rgba(36, 59, 91, 0.04) !important;
+        overflow: hidden !important;
+      }
+      .cinematica-app .head {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 10px !important;
+        padding: 10px 14px 0 14px !important;
+      }
+      .cinematica-app .kicker {
+        font-size: 0.68rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.1em !important;
+        text-transform: uppercase !important;
+        color: #8592a6 !important;
+      }
+      .cinematica-app .head h2 {
+        font-size: 1rem !important;
+        font-weight: 700 !important;
+        margin: 2px 0 0 0 !important;
+        letter-spacing: -0.01em !important;
+        color: #17243a !important;
+      }
+      .cinematica-app .pill {
+        background: #edf3ff !important;
+        color: #2e58a5 !important;
+        border-radius: 99px !important;
+        padding: 4px 9px !important;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+      }
+      .cinematica-app .graph-intro {
+        font-size: 0.78rem !important;
+        color: #63738a !important;
+        padding: 4px 14px 0 14px !important;
+        margin: 0 !important;
+      }
+      .cinematica-app .graphs {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+        padding: 8px 14px 6px 14px !important;
+      }
+      .cinematica-app .graph {
+        min-width: 0 !important;
+        padding: 6px 6px 4px 6px !important;
+        border: 1px solid #edf1f6 !important;
+        border-radius: 10px !important;
+        background: #ffffff !important;
+      }
+      .cinematica-app .graph svg {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .cinematica-app .graph-title { font-size: 14px !important; font-weight: 800 !important; fill: #17243a !important; }
+      .cinematica-app .axis { stroke: #aab7c7 !important; stroke-width: 1 !important; }
+      .cinematica-app .grid { stroke: #e9eef4 !important; stroke-width: 1 !important; }
+      .cinematica-app .zero { stroke: #8594a7 !important; stroke-width: 1.15 !important; }
+      .cinematica-app .toeoff-line { stroke: #94a3b8 !important; stroke-width: 1.2 !important; }
+      .cinematica-app .curve { fill: none !important; stroke: #2865e9 !important; stroke-width: 3.2 !important; stroke-linejoin: round !important; stroke-linecap: round !important; }
+      .cinematica-app .cursor { stroke: #e87358 !important; stroke-width: 2 !important; stroke-dasharray: 4 4 !important; }
+      .cinematica-app .marker { fill: #e87358 !important; stroke: #ffffff !important; stroke-width: 2 !important; }
+      .cinematica-app .tick { fill: #7c899c !important; font-size: 11px !important; }
+      .cinematica-app .stance { fill: #edf3ff !important; }
+      .cinematica-app .graph-note {
+        font-size: 0.68rem !important;
+        color: #8a96a8 !important;
+        padding: 0 14px 8px 14px !important;
+        margin: 0 !important;
+      }
+      .cinematica-app .control-card {
+        margin-top: 10px !important;
+        padding: 10px 14px 10px 14px !important;
+        background: #fbfcfe !important;
+        border: 1px solid #e1e8f1 !important;
+        border-radius: 14px !important;
+      }
+      .cinematica-app .controlrow {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        margin-bottom: 4px !important;
+        flex-wrap: wrap !important;
+      }
+      .cinematica-app .pct {
+        font-size: 1rem !important;
+        font-weight: 800 !important;
+        font-variant-numeric: tabular-nums !important;
+        letter-spacing: -0.02em !important;
+        color: #17243a !important;
+      }
+      .cinematica-app .phase {
+        display: inline-block !important;
+        border-radius: 99px !important;
+        padding: 4px 9px !important;
+        background: #edf3ff !important;
+        color: #315ba8 !important;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+      }
+      .cinematica-app .buttons {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+      }
+      .cinematica-app .btn {
+        border: 1px solid #dce4ef !important;
+        background: #ffffff !important;
+        border-radius: 8px !important;
+        height: 30px !important;
+        min-width: 32px !important;
+        padding: 0 8px !important;
+        color: #253751 !important;
+        font-family: inherit !important;
+        font-size: 0.82rem !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+        text-transform: none !important;
+        margin: 0 !important;
+      }
+      .cinematica-app .btn:hover, .cinematica-app .btn:focus-visible {
+        outline: 2px solid #dce8ff !important;
+        border-color: #9ab4ee !important;
+        background: #f4f8ff !important;
+      }
+      .cinematica-app .play {
+        background: #1c2b42 !important;
+        color: #ffffff !important;
+        border-color: #1c2b42 !important;
+        padding: 0 11px !important;
+      }
+      .cinematica-app .play:hover {
+        background: #2b4061 !important;
+        color: #ffffff !important;
+      }
+      .cinematica-app .range {
+        width: 100% !important;
+        height: 22px !important;
+        margin: 2px 0 !important;
+        accent-color: #2865e9 !important;
+        cursor: pointer !important;
+        touch-action: pan-x !important;
+      }
+      .cinematica-app .range-labels {
+        display: flex !important;
+        justify-content: space-between !important;
+        color: #8390a3 !important;
+        font-size: 0.68rem !important;
+        margin-top: -2px !important;
+      }
+      .cinematica-app .phase-buttons {
+        display: flex !important;
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+        margin-top: 8px !important;
+      }
+      .cinematica-app .phase-btn {
+        border: 1px solid #dce4ef !important;
+        background: #ffffff !important;
+        color: #4f6078 !important;
+        border-radius: 999px !important;
+        padding: 4px 9px !important;
+        font-family: inherit !important;
+        font-size: 0.72rem !important;
+        font-weight: 600 !important;
+        line-height: 1.2 !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+        text-transform: none !important;
+        margin: 0 !important;
+      }
+      .cinematica-app .phase-btn:hover, .cinematica-app .phase-btn.active {
+        border-color: #9ab4ee !important;
+        background: #edf3ff !important;
+        color: #254f9d !important;
+      }
+      .cinematica-app .hint {
+        font-size: 0.68rem !important;
+        color: #8a96a8 !important;
+        margin: 6px 0 0 0 !important;
+      }
+      .cinematica-app .insight {
+        margin-top: 10px !important;
+        padding: 10px 14px !important;
+        background: #ffffff !important;
+        border: 1px solid #e1e8f1 !important;
+        border-radius: 12px !important;
+        display: grid !important;
+        grid-template-columns: 30px 1fr !important;
+        gap: 10px !important;
+        align-items: center !important;
+      }
+      .cinematica-app .infoicon {
+        background: #fff0eb !important;
+        color: #ab4a32 !important;
+        border-radius: 8px !important;
+        width: 30px !important;
+        height: 30px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-weight: 900 !important;
+        font-size: 0.88rem !important;
+      }
+      .cinematica-app .insight h3 {
+        font-size: 0.85rem !important;
+        font-weight: 700 !important;
+        margin: 0 0 2px 0 !important;
+        color: #17243a !important;
+      }
+      .cinematica-app .insight p {
+        font-size: 0.8rem !important;
+        line-height: 1.38 !important;
+        color: #617189 !important;
+        margin: 0 !important;
+      }
+      .cinematica-app .kinematic-diagram {
+        margin-top: 10px !important;
+      }
+      .cinematica-app .kinematic-layout {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr) !important;
+        gap: 12px !important;
+        align-items: center !important;
+        padding: 8px 14px 12px 14px !important;
+      }
+      .cinematica-app .stage {
+        background: radial-gradient(ellipse at 50% 100%, #e8eff8 0, transparent 55%) !important;
+        padding: 4px 6px 0 6px !important;
+      }
+      .cinematica-app .stage svg {
+        width: min(100%, 240px) !important;
+        height: auto !important;
+        display: block !important;
+        max-height: 225px !important;
+        margin: 0 auto !important;
+      }
+      .cinematica-app .caption {
+        text-align: center !important;
+        color: #75849a !important;
+        font-size: 0.72rem !important;
+        padding: 2px 6px 4px 6px !important;
+      }
+      .cinematica-app .diagram-copy {
+        padding: 10px 12px !important;
+        background: #f8fafd !important;
+        border: 1px solid #e8edf4 !important;
+        border-radius: 12px !important;
+      }
+      .cinematica-app .diagram-copy h3 {
+        font-size: 0.85rem !important;
+        font-weight: 700 !important;
+        margin: 0 0 4px 0 !important;
+        color: #17243a !important;
+      }
+      .cinematica-app .diagram-copy p {
+        font-size: 0.76rem !important;
+        color: #617189 !important;
+        line-height: 1.38 !important;
+        margin: 4px 0 !important;
+      }
+      .cinematica-app .diagram-copy span {
+        font-variant-numeric: tabular-nums !important;
+      }
+      .cinematica-app .rel-list {
+        display: grid !important;
+        gap: 5px !important;
+        margin-top: 8px !important;
+      }
+      .cinematica-app .rel-row {
+        display: grid !important;
+        grid-template-columns: 65px 1fr !important;
+        gap: 6px !important;
+        font-size: 0.78rem !important;
+        color: #617189 !important;
+      }
+      .cinematica-app .rel-row b {
+        color: #293a52 !important;
+      }
+      .cinematica-app .lower {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 12px !important;
+        margin-top: 10px !important;
+      }
+      .cinematica-app .info {
+        padding: 10px 14px !important;
+      }
+      .cinematica-app .info h2 {
+        font-size: 0.9rem !important;
+        font-weight: 700 !important;
+        margin: 0 0 6px 0 !important;
+        color: #17243a !important;
+      }
+      .cinematica-app .convs {
+        display: grid !important;
+        gap: 5px !important;
+      }
+      .cinematica-app .conv {
+        display: grid !important;
+        grid-template-columns: 68px 1fr !important;
+        gap: 6px !important;
+        color: #617189 !important;
+        font-size: 0.75rem !important;
+        line-height: 1.35 !important;
+      }
+      .cinematica-app .conv b {
+        color: #1c2b42 !important;
+      }
+      .cinematica-app .parts {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+      }
+      .cinematica-app .part {
+        background: #f7f9fc !important;
+        border: 1px solid #ebeff5 !important;
+        border-radius: 10px !important;
+        padding: 8px !important;
+      }
+      .cinematica-app .part b {
+        display: block !important;
+        font-size: 0.74rem !important;
+        margin-bottom: 3px !important;
+        color: #17243a !important;
+      }
+      .cinematica-app .part span {
+        display: block !important;
+        color: #64738a !important;
+        font-size: 0.71rem !important;
+        line-height: 1.35 !important;
+      }
+      .cinematica-app .source {
+        text-align: center !important;
+        color: #8793a6 !important;
+        font-size: 0.69rem !important;
+        line-height: 1.35 !important;
+        margin: 10px 0 0 0 !important;
+      }
+      .cinematica-app .source b {
+        color: #617189 !important;
+      }
+      @media (max-width: 850px) {
+        .cinematica-app .graphs { grid-template-columns: 1fr !important; }
+        .cinematica-app .lower { grid-template-columns: 1fr !important; }
+        .cinematica-app .kinematic-layout { grid-template-columns: 1fr !important; }
+      }
+      @media (max-width: 540px) {
+        .cinematica-app { padding: 10px !important; }
+        .cinematica-app .parts { grid-template-columns: 1fr !important; }
+      }
+      `;
+      const style = document.createElement('style');
+      style.id = 'cinematica-styles';
+      style.textContent = css;
+      document.head.appendChild(style);
+    }
+
+    // Curvas exactas extraídas de la línea central oscura (media) de las gráficas del libro
+    const C = {
+      hip: {
+        name: 'Cadera',
+        min: -15,
+        max: 60,
+        ticks: [-15, 0, 15, 30, 45, 60],
+        d: [[0,34],[5,32],[10,27],[15,21],[20,15],[25,9],[30,4],[35,0],[40,-5],[45,-8],[50,-10],[55,-7],[60,-1],[65,8],[70,18],[75,27],[80,33],[85,36],[90,36],[95,34],[100,34]]
+      },
+      knee: {
+        name: 'Rodilla',
+        min: -15,
+        max: 90,
+        ticks: [-15, 0, 15, 30, 45, 60, 75, 90],
+        d: [[0,8],[5,15],[10,20],[13,21],[18,19],[25,13],[32,8],[40,6],[46,9],[52,20],[56,36],[60,52],[65,61],[71,64],[76,61],[82,50],[88,28],[93,11],[97,6],[100,8]]
+      },
+      ankle: {
+        name: 'Tobillo',
+        min: -30,
+        max: 40,
+        ticks: [-30, -20, -10, 0, 10, 20, 30, 40],
+        d: [[0,-2],[4,-3],[9,0],[15,5],[22,8],[30,10],[38,12],[45,10],[50,3],[55,-8],[60,-16],[65,-12],[71,-3],[77,1],[84,3],[91,2],[96,0],[100,-2]]
+      }
+    };
+
+    const el = sel => app.querySelector(sel);
+    const range = el('#cycleRange');
+    if (!range) return;
+
+    const pct = el('#percentRead');
+    const graphs = el('#graphs');
+    const badge = el('#phaseBadge');
+    let timer = null;
+    let playing = false;
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const rad = d => d * Math.PI / 180;
+
+    // Interpolación Hermite periódica para que el ciclo 0%-100% sea continuo y suave
+    function value(points, p) {
+      let i = 0;
+      while (points.length - 2 > i) {
+        if (p > points[i + 1][0]) {
+          i++;
+        } else {
+          break;
+        }
+      }
+      const n = points.length - 1;
+      const [x0, y0] = points[i];
+      const [x1, y1] = points[i + 1];
+      const t = (p - x0) / (x1 - x0);
+
+      const prevIdx = i === 0 ? n - 1 : i - 1;
+      const nextIdx = i + 1 === n ? 1 : i + 2;
+
+      const xPrev = i === 0 ? points[prevIdx][0] - 100 : points[prevIdx][0];
+      const yPrev = points[prevIdx][1];
+
+      const xNext = i + 1 === n ? points[nextIdx][0] + 100 : points[nextIdx][0];
+      const yNext = points[nextIdx][1];
+
+      const m0 = (y1 - yPrev) / (x1 - xPrev);
+      const m1 = (yNext - y0) / (xNext - x0);
+      const h = x1 - x0;
+      return (2 * t ** 3 - 3 * t * t + 1) * y0 + (t ** 3 - 2 * t * t + t) * h * m0 + (-2 * t ** 3 + 3 * t * t) * y1 + (t ** 3 - t * t) * h * m1;
+    }
+
+    const angleDirections = {
+      hip: ['Flexión', 'Extensión'],
+      knee: ['Flexión', 'Extensión'],
+      ankle: ['Dorsiflexión', 'Flexión plantar']
+    };
+
+    function angleAxisLabels(key, top, bottom) {
+      const [up, down] = angleDirections[key];
+      const middle = (top + bottom) / 2;
+      return `<g class="angle-axis-labels" fill="#bd3b2b" font-size="10" text-anchor="middle">
+        <text fill="#34465c" font-weight="700" transform="translate(-33 ${middle}) rotate(-90)">Ángulo (grados)</text>
+        <text transform="translate(-4 ${(top + middle) / 2}) rotate(-90)">${up}</text>
+        <text transform="translate(-4 ${(middle + bottom) / 2}) rotate(-90)">${down}</text>
+        <path d="M-19 ${top + 15} V${top + 3} m-4 5 4 -5 4 5 M-19 ${bottom - 15} V${bottom - 3} m-4 -5 4 5 4 -5"
+              fill="none" stroke="currentColor" color="#bd3b2b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>`;
+    }
+
+    function graph(key, c) {
+      const w = 360, h = 180, l = 43, r = 13, t = 22, b = 26, pw = w - l - r, ph = h - t - b;
+      const X = p => l + pw * p / 100;
+      const Y = v => t + ph * (c.max - v) / (c.max - c.min);
+      const path = Array.from({length: 101}, (_, p) => [X(p), Y(value(c.d, p))])
+        .map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+      const yt = c.ticks.map(v => `<g><line class="${v === 0 ? 'zero' : 'grid'}" x1="${l}" y1="${Y(v)}" x2="${w - r}" y2="${Y(v)}"/><text class="tick" x="${l - 7}" y="${Y(v) + 3}" text-anchor="end">${v}</text></g>`).join('');
+      const xt = [0, 25, 50, 75, 100].map(v => `<g><line class="axis" x1="${X(v)}" y1="${h - b}" x2="${X(v)}" y2="${h - b + 3}"/><text class="tick" x="${X(v)}" y="${h - 7}" text-anchor="middle">${v}</text></g>`).join('');
+      graphs.insertAdjacentHTML('beforeend', `<div class="graph"><svg viewBox="-40 0 ${w + 40} ${h + 12}" role="img" aria-label="Ángulo de ${c.name.toLowerCase()} durante el ciclo"><rect class="stance" x="${X(0)}" y="${t}" width="${X(60) - X(0)}" height="${ph}" rx="4"/><line class="toeoff-line" x1="${X(60)}" y1="${t}" x2="${X(60)}" y2="${h - b}"/><text class="graph-title" x="${l}" y="14">${c.name}</text>${angleAxisLabels(key, t, h - b)}${yt}<line class="axis" x1="${l}" y1="${t}" x2="${l}" y2="${h - b}"/><line class="axis" x1="${l}" y1="${h - b}" x2="${w - r}" y2="${h - b}"/>${xt}<path class="curve" d="${path}"/><line class="cursor" id="cursor-${key}" x1="${X(0)}" y1="${t}" x2="${X(0)}" y2="${h - b}"/><circle class="marker" id="marker-${key}" cx="${X(0)}" cy="${Y(value(c.d, 0))}" r="5"/><text class="tick" x="${l + pw / 2}" y="${h + 5}" text-anchor="middle">Ciclo de marcha (%)</text></svg></div>`);
+    }
+
+    graphs.innerHTML = '';
+    Object.entries(C).forEach(([k, v]) => graph(k, v));
+
+    const notes = [
+      [0, 8, 'Contacto inicial · empieza el apoyo', 'El talón derecho contacta con el suelo por delante del cuerpo con la cadera flexionada (~34°), la rodilla casi extendida (~8°) y el tobillo neutro (~-2°).'],
+      [9, 20, 'Respuesta a la carga', 'La rodilla se flexiona hasta ~21° para amortiguar el impacto mientras el pie se aplana sobre el suelo y comienza la dorsiflexión.'],
+      [21, 40, 'Apoyo medio', 'La pierna avanza sobre el pie apoyado: la cadera se extiende progresivamente, la rodilla vuelve hacia la extensión (~6°) y el tobillo alcanza su máxima dorsiflexión (~12°).'],
+      [41, 54, 'Apoyo terminal', 'La cadera alcanza su pico máximo de extensión (-10° hacia el 50 %). El talón se despega y el tobillo inicia una rápida flexión plantar.'],
+      [55, 62, 'Preoscilación · despegue', 'En el 60 % (línea vertical de referencia), el tobillo alcanza su máxima flexión plantar (-16°) y la rodilla supera los 50° de flexión para despegar los dedos.'],
+      [63, 78, 'Oscilación inicial', 'La rodilla alcanza su pico máximo de flexión (~64° hacia el 71 %) para elevar el pie y evitar que roce el suelo mientras la cadera avanza hacia delante.'],
+      [79, 92, 'Oscilación media y terminal', 'La rodilla se extiende rápidamente y la cadera alcanza su máxima flexión (~36° hacia el 85–88 %) para proyectar el paso.'],
+      [93, 100, 'Preparación del contacto', 'La pierna frena su avance con la rodilla extendida (~6–8°) y el tobillo neutro, lista para el siguiente contacto de talón.']
+    ];
+
+    function setPath(id, a, b, c) {
+      el('#' + id).setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}${c ? ` L${c.x.toFixed(1)} ${c.y.toFixed(1)}` : ''}`);
+    }
+
+    function render() {
+      const p = +range.value;
+      pct.textContent = p;
+      const hip = value(C.hip.d, p);
+      const knee = value(C.knee.d, p);
+      const ankle = value(C.ankle.d, p);
+      const thighLen = 122, shinLen = 112, footLen = 65, heelLen = 22;
+
+      const A = rad(hip);
+      const B = rad(hip - knee);
+      const H = {x: 0, y: 0};
+      const K = {x: Math.sin(A) * thighLen, y: Math.cos(A) * thighLen};
+      const An = {x: K.x + Math.sin(B) * shinLen, y: K.y + Math.cos(B) * shinLen};
+      const footAngle = B + rad(ankle);
+      const Toe = {x: An.x + Math.cos(footAngle) * footLen, y: An.y - Math.sin(footAngle) * footLen};
+      const Heel = {x: An.x - Math.cos(footAngle) * heelLen, y: An.y + Math.sin(footAngle) * heelLen};
+
+      setPath('thighHighlight', H, K);
+      setPath('femurOutline', H, K);
+      setPath('femurBone', H, K);
+      setPath('femurHead', {x: H.x - 5, y: H.y + 1}, {x: H.x + 9, y: H.y + 12});
+      setPath('shinHighlight', K, An);
+      setPath('tibiaOutline', K, An);
+      setPath('tibiaBone', K, An);
+      setPath('fibula', {x: K.x - 9, y: K.y + 8}, {x: An.x - 6, y: An.y - 5});
+      setPath('footHighlight', Heel, Toe);
+      setPath('footOutline', Heel, Toe);
+      setPath('footBone', An, Toe);
+      setPath('toes', Toe, {x: Toe.x + 11, y: Toe.y + 2}, {x: Toe.x + 20, y: Toe.y + 1});
+
+      for (const [id, q] of [['knee', K], ['patella', {x: K.x + 6, y: K.y - 2}], ['ankle', An]]) {
+        el('#' + id).setAttribute('cx', q.x);
+        el('#' + id).setAttribute('cy', q.y);
+      }
+
+      // Cinemática realista del apoyo: el punto más bajo del pie toca el suelo (352) durante el apoyo (0-60%)
+      // y se despega suavemente en oscilación (60-100%)
+      const footBottom = Math.max(Heel.y, Toe.y);
+      const swingProgress = 60 >= p ? 0 : (p - 60) / 40;
+      const clearance = 22 * Math.sin(Math.PI * swingProgress);
+      const ground = 352;
+      const hipShiftX = 210 + 10 * Math.sin(2 * Math.PI * p / 100);
+      const hipShiftY = ground - footBottom - clearance - 6;
+      el('#rightLeg').setAttribute('transform', `translate(${hipShiftX.toFixed(1)} ${hipShiftY.toFixed(1)})`);
+
+      for (const [key, c] of Object.entries(C)) {
+        const w = 360, h = 180, l = 43, r = 13, t = 22, b = 26;
+        const x = l + (w - l - r) * p / 100;
+        const y = t + (h - t - b) * (c.max - value(c.d, p)) / (c.max - c.min);
+        const cur = el(`#cursor-${key}`);
+        const mrk = el(`#marker-${key}`);
+        cur.setAttribute('x1', x);
+        cur.setAttribute('x2', x);
+        mrk.setAttribute('cx', x);
+        mrk.setAttribute('cy', y);
+      }
+
+      const note = notes.find(([a, b]) => p >= a && b >= p) || notes[0];
+      el('#obsTitle').textContent = note[2];
+      el('#obsText').textContent = note[3];
+      badge.textContent = note[2];
+
+      const angleFormat = new Intl.NumberFormat('es-ES', {maximumFractionDigits: 1, signDisplay: 'exceptZero'});
+      el('#anglePhase').textContent = note[2] + ' · ángulos articulares al ' + p + ' % del ciclo';
+      for (const [id, angle] of [['angleHip', hip], ['angleKnee', knee], ['angleAnkle', ankle]]) {
+        el('#' + id).textContent = angleFormat.format(angle) + '°';
+      }
+
+      app.querySelectorAll('.phase-btn').forEach(button => {
+        button.classList.toggle('active', +button.dataset.p === p);
+      });
+    }
+
+    function stop() {
+      playing = false;
+      clearInterval(timer);
+      timer = null;
+      el('#playIcon').textContent = '▶';
+      el('#playText').textContent = 'Reproducir';
+    }
+
+    el('#playBtn').addEventListener('click', () => {
+      if (playing) {
+        stop();
+        return;
+      }
+      playing = true;
+      el('#playIcon').textContent = 'Ⅱ';
+      el('#playText').textContent = 'Pausar';
+      timer = setInterval(() => {
+        range.value = (+range.value + 1) % 101;
+        render();
+      }, 75);
+    });
+
+    el('#backBtn').addEventListener('click', () => {
+      range.value = clamp(+range.value - 1, 0, 100);
+      render();
+    });
+
+    el('#forwardBtn').addEventListener('click', () => {
+      range.value = clamp(+range.value + 1, 0, 100);
+      render();
+    });
+
+    range.addEventListener('input', render);
+    range.addEventListener('wheel', e => {
+      e.preventDefault();
+      range.value = clamp(+range.value + (e.deltaY > 0 ? 1 : -1), 0, 100);
+      render();
+    }, {passive: false});
+
+    app.querySelectorAll('.phase-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        range.value = button.dataset.p;
+        render();
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.target === range) return;
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      if (!app.matches(':hover')) {
+        if (!app.contains(document.activeElement)) return;
+      }
+      e.preventDefault();
+      range.value = clamp(+range.value + (e.key === 'ArrowRight' ? 1 : -1), 0, 100);
+      render();
+    });
+
+    render();
+  }
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(startCinematicaSim, 100);
+  } else {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(startCinematicaSim, 100));
+  }
+})();
+</script>

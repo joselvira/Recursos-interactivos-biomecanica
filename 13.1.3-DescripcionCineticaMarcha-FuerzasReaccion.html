@@ -1,0 +1,732 @@
+<div class="marcha-app">
+  <div class="marcha-header">
+    <small>Tema 13 · Marcha y carrera</small>
+    <h1>13.1.3- Descripción cinética de la marcha a través de las fuerzas de reacción del suelo</h1>
+    <p>Explora cómo cambian las fuerzas verticales y anteroposteriores de cada pie y observa cómo se transfiere el apoyo durante el ciclo de la marcha.</p>
+  </div>
+
+  <div class="marcha-section">
+    <h2>Fuerzas de reacción del suelo</h2>
+    <div class="leyenda">
+      <span class="azul"><i class="muestra"></i>Vertical</span>
+      <span class="rojo"><i class="muestra"></i>Anteroposterior</span>
+      <span><i class="muestra"></i>Pie derecho</span>
+      <span><i class="muestra discontinua"></i>Pie izquierdo</span>
+    </div>
+    <canvas id="grafica" role="img" aria-label="Curvas bilaterales de fuerza durante el ciclo derecho"></canvas>
+    <small>La fuerza se expresa en veces el peso corporal (<i>body weight</i>, BW). En la componente anteroposterior, los valores positivos indican frenado y los negativos, propulsión. Las franjas azules señalan los dos periodos de doble apoyo.</small>
+  </div>
+
+  <div class="marcha-section">
+    <div class="fila">
+      <strong id="instante">0 % del ciclo derecho</strong>
+      <div class="controles-play">
+        <button type="button" id="atras" aria-label="Retroceder un punto porcentual">‹</button>
+        <button type="button" id="play">▶ Reproducir</button>
+        <button type="button" id="adelante" aria-label="Avanzar un punto porcentual">›</button>
+      </div>
+    </div>
+    <input id="ciclo" type="range" min="0" max="100" step="1" value="0" aria-label="Porcentaje del ciclo derecho">
+    <strong class="titulo-banda">Apoyos en el ciclo de la pierna derecha (%)</strong>
+    <div class="banda-apoyos" role="group" aria-label="Periodos de apoyo">
+      <button type="button" class="doble" data-banda="0" data-p="5" aria-label="Primer doble apoyo, de 0 a 10 por ciento">Doble<span>0–10</span></button>
+      <button type="button" class="simple" data-banda="1" data-p="30" aria-label="Apoyo simple derecho, de 10 a 50 por ciento">Simple derecho<span>10–50</span></button>
+      <button type="button" class="doble" data-banda="2" data-p="55" aria-label="Segundo doble apoyo, de 50 a 60 por ciento">Doble<span>50–60</span></button>
+      <button type="button" class="simple" data-banda="3" data-p="80" aria-label="Apoyo simple izquierdo, de 60 a 100 por ciento">Simple izquierdo<span>60–100</span></button>
+    </div>
+    <div class="fases" role="group" aria-label="Instantes de referencia">
+      <button type="button" data-p="0">Contacto derecho · 0 %</button>
+      <button type="button" data-p="10">Despegue izquierdo · 10 %</button>
+      <button type="button" data-p="12">Primer pico vertical</button>
+      <button type="button" data-p="27">Apoyo medio</button>
+      <button type="button" data-p="44">Segundo pico vertical</button>
+      <button type="button" data-p="50">Contacto izquierdo · 50 %</button>
+      <button type="button" data-p="53">Máxima propulsión</button>
+      <button type="button" data-p="60">Despegue derecho · 60 %</button>
+      <button type="button" data-p="75">Oscilación</button>
+    </div>
+  </div>
+
+  <div class="detalle">
+    <div class="marcha-section">
+      <h2>Posición de las extremidades inferiores</h2>
+      <canvas id="piernas" role="img" aria-label="Vista lateral esquemática de ambas piernas"></canvas>
+      <div class="indicadores">
+        <span class="indicador derecha"><i class="muestra" aria-hidden="true"></i><b>Derecha</b> · <span id="estadoD"></span></span>
+        <span class="indicador izquierda"><i class="muestra discontinua" aria-hidden="true"></i><b>Izquierda</b> · <span id="estadoI"></span></span>
+      </div>
+      <label class="esquema"><input type="checkbox" id="vectores" checked> Mostrar vectores de fuerza</label>
+      <small class="nota-flujo">Vista lateral. Los puntos en el suelo indican el contacto y el origen de las flechas es esquemático.</small>
+    </div>
+    <div class="marcha-section">
+      <h2>Fuerzas en el instante seleccionado</h2>
+      <strong id="tipoApoyo"></strong>
+      <table>
+        <thead>
+          <tr><th scope="col">Pie</th><th scope="col" class="azul">Vertical</th><th scope="col" class="rojo">Anteroposterior</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Derecho</th><td id="vd"></td><td id="ad"></td></tr>
+          <tr><th scope="row">Izquierdo</th><td id="vi"></td><td id="ai"></td></tr>
+        </tbody>
+      </table>
+      <p id="lectura"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  function startMarchaSim() {
+    const app = document.querySelector('.marcha-app');
+    if (!app) return;
+
+    if (!document.getElementById('marcha-styles')) {
+      const css = `
+      .marcha-app, .marcha-app * {
+        box-sizing: border-box !important;
+      }
+      .marcha-app {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+        font-size: 15px !important;
+        line-height: 1.35 !important;
+        color: #17243a !important;
+        background: #f3f6fb !important;
+        max-width: 1180px !important;
+        margin: 8px auto !important;
+        padding: 12px 16px !important;
+        border-radius: 14px !important;
+        border: 1px solid #dfe7f0 !important;
+        text-align: left !important;
+      }
+      .marcha-app .marcha-header small {
+        display: block !important;
+        color: #2457ac !important;
+        font-weight: 800 !important;
+        font-size: 0.75rem !important;
+        letter-spacing: 0.09em !important;
+        text-transform: uppercase !important;
+      }
+      .marcha-app h1 {
+        font-size: clamp(1.2rem, 2.5vw, 1.55rem) !important;
+        font-weight: 700 !important;
+        color: #17243a !important;
+        line-height: 1.2 !important;
+        margin: 4px 0 6px 0 !important;
+      }
+      .marcha-app h2 {
+        font-size: 1rem !important;
+        font-weight: 700 !important;
+        color: #17243a !important;
+        margin: 0 0 6px 0 !important;
+      }
+      .marcha-app p {
+        margin: 0 0 6px 0 !important;
+        color: #51647e !important;
+        font-size: 0.9rem !important;
+      }
+      .marcha-app small {
+        color: #51647e !important;
+        font-size: 0.78rem !important;
+        line-height: 1.35 !important;
+      }
+      .marcha-app .marcha-section {
+        background: #ffffff !important;
+        border: 1px solid #dfe7f0 !important;
+        border-radius: 14px !important;
+        padding: 10px 14px !important;
+        margin-top: 10px !important;
+        box-shadow: 0 6px 16px rgba(36, 59, 91, 0.04) !important;
+      }
+      .marcha-app .fila {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        flex-wrap: wrap !important;
+      }
+      .marcha-app .controles-play {
+        display: flex !important;
+        gap: 6px !important;
+        align-items: center !important;
+      }
+      .marcha-app .leyenda, .marcha-app .fases {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px 10px !important;
+        font-size: 0.84rem !important;
+        align-items: center !important;
+      }
+      .marcha-app .muestra {
+        display: inline-block !important;
+        width: 20px !important;
+        height: 0 !important;
+        border-top: 3px solid currentColor !important;
+        vertical-align: middle !important;
+        margin-right: 4px !important;
+      }
+      .marcha-app .discontinua {
+        border-top-style: dashed !important;
+      }
+      .marcha-app .azul { color: #2865e9 !important; }
+      .marcha-app .rojo { color: #c9323f !important; }
+      .marcha-app .derecha { color: #203c60 !important; }
+      .marcha-app .izquierda { color: #356b71 !important; }
+      .marcha-app canvas {
+        display: block !important;
+        width: 100% !important;
+        height: 230px !important;
+        margin: 4px 0 !important;
+      }
+      .marcha-app #piernas {
+        height: clamp(190px, 24vw, 230px) !important;
+        border-radius: 10px !important;
+        background: #f7faff !important;
+      }
+      .marcha-app button {
+        border: 1px solid #ccd9ec !important;
+        border-radius: 999px !important;
+        background: #ffffff !important;
+        color: #243952 !important;
+        padding: 5px 10px !important;
+        font-family: inherit !important;
+        font-size: 0.82rem !important;
+        font-weight: 500 !important;
+        line-height: 1.2 !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+        text-transform: none !important;
+        margin: 0 !important;
+        transition: background 0.15s, border-color 0.15s !important;
+      }
+      .marcha-app button:hover, .marcha-app button[aria-pressed="true"] {
+        background: #edf3ff !important;
+        border-color: #9bb5e8 !important;
+        color: #17243a !important;
+      }
+      .marcha-app button:focus-visible, .marcha-app input:focus-visible {
+        outline: 3px solid #85a9ed !important;
+        outline-offset: 2px !important;
+      }
+      .marcha-app #play {
+        background: #17243a !important;
+        color: #ffffff !important;
+        border-color: #17243a !important;
+      }
+      .marcha-app #play:hover {
+        background: #273b5e !important;
+        color: #ffffff !important;
+      }
+      .marcha-app .banda-apoyos {
+        display: grid !important;
+        grid-template-columns: 10fr 40fr 10fr 40fr !important;
+        gap: 4px !important;
+        margin: 4px 0 8px 0 !important;
+      }
+      .marcha-app .banda-apoyos button {
+        min-width: 0 !important;
+        border-radius: 6px !important;
+        padding: 4px 2px !important;
+        font-size: clamp(0.66rem, 1.3vw, 0.78rem) !important;
+        line-height: 1.2 !important;
+        background: #f0f3f8 !important;
+        color: #243952 !important;
+        text-align: center !important;
+      }
+      .marcha-app .banda-apoyos span {
+        display: block !important;
+        font-size: 0.65rem !important;
+        color: #51647e !important;
+        font-weight: 500 !important;
+      }
+      .marcha-app .banda-apoyos .doble {
+        background: #e4edfc !important;
+      }
+      .marcha-app .banda-apoyos button[aria-current="true"] {
+        border-color: #2865e9 !important;
+        box-shadow: inset 0 -3px #2865e9 !important;
+        font-weight: 700 !important;
+      }
+      .marcha-app .titulo-banda {
+        display: block !important;
+        margin-top: 4px !important;
+        font-size: 0.78rem !important;
+        color: #51647e !important;
+      }
+      .marcha-app .esquema {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        margin: 6px 0 0 0 !important;
+        line-height: 1.35 !important;
+        font-size: 0.85rem !important;
+        color: #17243a !important;
+        cursor: pointer !important;
+      }
+      .marcha-app .esquema input[type="checkbox"] {
+        margin: 0 !important;
+      }
+      .marcha-app .indicadores {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        margin: 6px 0 !important;
+      }
+      .marcha-app .indicador {
+        border: 1px solid #dfe7f0 !important;
+        border-radius: 6px !important;
+        padding: 3px 7px !important;
+        font-size: 0.76rem !important;
+        background: #ffffff !important;
+      }
+      .marcha-app #tipoApoyo {
+        display: inline-block !important;
+        margin-bottom: 6px !important;
+        border-radius: 999px !important;
+        background: #edf3ff !important;
+        color: #254f92 !important;
+        padding: 3px 9px !important;
+        font-size: 0.8rem !important;
+      }
+      .marcha-app #lectura {
+        line-height: 1.45 !important;
+        margin-top: 10px !important;
+        color: #334155 !important;
+        font-size: 0.88rem !important;
+      }
+      .marcha-app .nota-flujo {
+        line-height: 1.35 !important;
+        display: block !important;
+        margin-top: 4px !important;
+      }
+      .marcha-app input[type="range"] {
+        width: 100% !important;
+        margin: 6px 0 !important;
+        accent-color: #2865e9 !important;
+        cursor: pointer !important;
+      }
+      .marcha-app .detalle {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 12px !important;
+      }
+      .marcha-app table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-variant-numeric: tabular-nums !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+      }
+      .marcha-app th, .marcha-app td {
+        padding: 6px 5px !important;
+        border: none !important;
+        border-bottom: 1px solid #e6edf6 !important;
+        text-align: right !important;
+        background: transparent !important;
+        font-size: 0.88rem !important;
+      }
+      .marcha-app th:first-child {
+        text-align: left !important;
+        color: #17243a !important;
+      }
+      .marcha-app td {
+        color: #17243a !important;
+      }
+      @media (max-width: 700px) {
+        .marcha-app { padding: 10px !important; }
+        .marcha-app .detalle { grid-template-columns: 1fr !important; gap: 0 !important; }
+      }
+      `;
+      const style = document.createElement('style');
+      style.id = 'marcha-styles';
+      style.textContent = css;
+      document.head.appendChild(style);
+    }
+
+    const vertical = [[0,0],[4,.67],[12,1.20],[27,.81],[44,1.19],[49,1.11],[54,.63],[60,0],[100,0]];
+    const anteroposterior = [[0,0],[3,.04],[8,.17],[14,.15],[23,.07],[31,0],[40,-.08],[53,-.20],[57,-.10],[60,0],[100,0]];
+    const cicloCompleto = 100;
+    const desfaseIzquierdo = 50;
+    const finApoyo = 60;
+    const despegueIzquierdo = finApoyo - desfaseIzquierdo;
+    const longitudPaso = 119;
+    const avancePorPorcentaje = 2 * longitudPaso / cicloCompleto;
+    const suelo = 0;
+    const muslo = 90, pierna = 87, longitudPie = 43;
+    const tobilloLocal = [12, 14];
+    const pies = {
+      derecho: {color:'#203c60', relleno:'#dce7f5', trazo:[]},
+      izquierdo: {color:'#356b71', relleno:'#e0eeec', trazo:[5,4]}
+    };
+
+    const el = id => app.querySelector('#' + id);
+    const ciclo = el('ciclo');
+    if (!ciclo) return;
+
+    const botones = app.querySelectorAll('[data-p]:not([data-banda])');
+    const bandas = app.querySelectorAll('[data-banda]');
+    const faseDerecha = p => p % cicloCompleto;
+    const faseIzquierda = p => (p + desfaseIzquierdo) % cicloCompleto;
+    const rad = grados => grados * Math.PI / 180;
+    const formato = new Intl.NumberFormat('es-ES', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    function valor(datos, p) {
+      const i = datos.findIndex(([x]) => x >= p);
+      if (i === 0) return datos[0][1];
+      if (i === -1) return datos[datos.length - 1][1];
+      const [x0,y0] = datos[i - 1];
+      const [x1,y1] = datos[i];
+      const t = (p - x0) / (x1 - x0);
+      return y0 + (y1 - y0) * t * t * (3 - 2 * t);
+    }
+
+    function fuerza(datos, q) {
+      return finApoyo > q ? valor(datos, q) : 0;
+    }
+
+    function lienzo(id) {
+      const canvas = el(id);
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width || (id === 'grafica' ? 800 : 400);
+      const height = rect.height || (id === 'grafica' ? 230 : 210);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.font = '12px system-ui, sans-serif';
+      return {ctx, width, height};
+    }
+
+    function linea(ctx, puntos, color, ancho = 1, guiones = []) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = ancho;
+      ctx.setLineDash(guiones);
+      ctx.beginPath();
+      puntos.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function dibujarGrafica(p) {
+      const {ctx, width, height} = lienzo('grafica');
+      const x = q => 58 + (width - 74) * q / 100;
+      const y = f => 12 + (1.4 - f) * (height - 52) / 1.8;
+      ctx.fillStyle = '#e4edfc';
+      for (const [a,b] of [[0,despegueIzquierdo],[desfaseIzquierdo,finApoyo]]) {
+        ctx.fillRect(x(a), y(1.4), x(b) - x(a), y(-.4) - y(1.4));
+      }
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#51647e';
+      for (const n of [-.4,-.2,0,.2,.4,.6,.8,1,1.2,1.4]) {
+        linea(ctx, [[x(0),y(n)],[x(100),y(n)]], n === 0 ? '#8092ad' : '#e1e8f2');
+        ctx.textAlign = 'right';
+        ctx.fillText(String(n).replace('.', ','), x(0) - 7, y(n));
+      }
+      ctx.textAlign = 'center';
+      for (const q of [0,20,40,60,80,100]) {
+        linea(ctx, [[x(q),y(1.4)],[x(q),y(-.4)]], '#e1e8f2');
+        ctx.fillText(q, x(q), y(-.4) + 12);
+      }
+      for (const q of [despegueIzquierdo,desfaseIzquierdo,finApoyo]) {
+        linea(ctx, [[x(q),y(1.4)],[x(q),y(-.4)]], '#b0bfd3');
+      }
+      ctx.fillText('Ciclo de marcha derecho (%)', (x(0) + x(100)) / 2, height - 7);
+      ctx.save();
+      ctx.translate(12, (y(1.4) + y(-.4)) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Fuerza (BW)', 0, 0);
+      ctx.restore();
+
+      const series = [[vertical,'#2865e9'],[anteroposterior,'#c9323f']];
+      for (const [datos,color] of series) {
+        for (const [fase,trazo] of [[faseDerecha,[]],[faseIzquierda,[6,4]]]) {
+          const puntos = Array.from({length:201}, (_,i) => [x(i/2), y(fuerza(datos,fase(i/2)))]);
+          linea(ctx, puntos, color, 2.6, trazo);
+        }
+      }
+      linea(ctx, [[x(p),y(1.4)],[x(p),y(-.4)]], '#56667d', 1.4, [4,4]);
+      for (const [datos,color] of series) {
+        for (const [q,derecho] of [[faseIzquierda(p),false],[faseDerecha(p),true]]) {
+          ctx.beginPath();
+          ctx.arc(x(p), y(fuerza(datos,q)), derecho ? 3.5 : 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = derecho ? color : '#fff';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
+    function rotar([x,y], angulo) {
+      return [x*Math.cos(angulo)-y*Math.sin(angulo), x*Math.sin(angulo)+y*Math.cos(angulo)];
+    }
+
+    function posturaPie(q) {
+      const talonEnApoyo = 54 - avancePorPorcentaje*q;
+      const extremo = rad(-50);
+      let talon, angulo;
+      if (8 > q) {
+        angulo = rad(valor([[0,18],[8,0]],q));
+        talon = [talonEnApoyo,suelo];
+      } else if (37 > q) {
+        angulo = 0;
+        talon = [talonEnApoyo,suelo];
+      } else if (finApoyo >= q) {
+        angulo = rad(valor([[37,0],[44,-7],[50,-19],[56,-37],[finApoyo,-50]],q));
+        const [dx,dy] = rotar([longitudPie,0],angulo);
+        talon = [talonEnApoyo + longitudPie - dx, suelo - dy];
+      } else {
+        const inicioBalanceo = 54 + longitudPie - longitudPie*Math.cos(extremo);
+        const siguienteTalon = 54 + 2*longitudPaso;
+        const pasoCompleto = (q-finApoyo)/(cicloCompleto-finApoyo);
+        const progresion = pasoCompleto*pasoCompleto*(3-2*pasoCompleto);
+        const x = inicioBalanceo + (siguienteTalon-inicioBalanceo)*progresion - avancePorPorcentaje*q;
+        const altura = valor([[60,0],[64,9],[70,28],[76,23],[82,12],[88,15],[94,11],[100,0]],q);
+        angulo = rad(valor([[60,-50],[67,-47],[74,-24],[80,-2],[88,9],[94,15],[100,18]],q));
+        const [,dy] = rotar([longitudPie,0],angulo);
+        talon = [x, suelo + altura - Math.min(0,dy)];
+      }
+      const punto = local => {
+        const [dx,dy] = rotar(local,angulo);
+        return [talon[0]+dx,talon[1]+dy];
+      };
+      const punta = punto([longitudPie,0]);
+      return {talon,punta,tobillo:punto(tobilloLocal),punto};
+    }
+
+    function apoyoPie(q) {
+      if (q === 0) return {texto:'talón · contacto inicial',superficie:'TALÓN'};
+      if (8 > q) return {texto:'talón · acepta carga',superficie:'TALÓN'};
+      if (37 >= q) return {texto:'planta · en apoyo',superficie:'PLANTA'};
+      if (finApoyo > q) return {texto:'antepié · talón elevado',superficie:'ANTEPIÉ'};
+      if (q === finApoyo) return {texto:'despegue de dedos',superficie:'DESPEGUE'};
+      return {texto:'en oscilación',superficie:''};
+    }
+
+    function rodillaEntre(cadera,tobillo) {
+      const dx = tobillo[0]-cadera[0], dy = tobillo[1]-cadera[1];
+      const distancia = Math.hypot(dx,dy);
+      const a = (muslo*muslo - pierna*pierna + distancia*distancia)/(2*distancia);
+      const h = Math.sqrt(Math.max(0,muslo*muslo-a*a));
+      return [cadera[0]+(a*dx-h*dy)/distancia, cadera[1]+(a*dy+h*dx)/distancia];
+    }
+
+    function modeloMarcha(p) {
+      const derecho = faseDerecha(p), izquierdo = faseIzquierda(p);
+      const pasos = {derecho,izquierdo};
+      const extremidades = Object.entries(pasos).map(([lado,q]) => ({
+        ...posturaPie(q), ...apoyoPie(q), lado, q, enApoyo: finApoyo > q
+      }));
+      const alturaIdeal = 180.5 + 9*Math.sin(Math.PI*derecho/desfaseIzquierdo)**2;
+      const alturaMaxima = Math.min(...extremidades.map(({tobillo:[x,y]}) =>
+        y + Math.sqrt((muslo+pierna-0.8)**2 - x*x)
+      ));
+      const cadera = [0,Math.min(alturaIdeal,alturaMaxima)];
+      for (const g of extremidades) g.rodilla = rodillaEntre(cadera,g.tobillo);
+      const banda = despegueIzquierdo > derecho ? 0
+        : desfaseIzquierdo > derecho ? 1
+        : finApoyo > derecho ? 2 : 3;
+      return {extremidades,cadera,banda};
+    }
+
+    function flecha(ctx, desde, hasta, color) {
+      const [x,y] = hasta;
+      const a = Math.atan2(y-desde[1],x-desde[0]);
+      if (3 > Math.hypot(x-desde[0],y-desde[1])) return;
+      linea(ctx,[desde,hasta],color,2.2);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x-6*Math.cos(a-.43),y-6*Math.sin(a-.43));
+      ctx.lineTo(x-6*Math.cos(a+.43),y-6*Math.sin(a+.43));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function circulo(ctx, [x,y], radio, fondo, borde, ancho=1.5) {
+      ctx.beginPath();
+      ctx.arc(x,y,radio,0,Math.PI*2);
+      ctx.fillStyle = fondo;
+      ctx.fill();
+      ctx.strokeStyle = borde;
+      ctx.lineWidth = ancho;
+      ctx.stroke();
+    }
+
+    function siluetaPie(ctx,g,estilo) {
+      const contorno = [[0,0],[43,0],[43,4],[33,8],[23,11],[15,17],[8,16],[3,12],[0,6]].map(g.punto);
+      ctx.beginPath();
+      contorno.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+      ctx.closePath();
+      ctx.fillStyle = estilo.relleno;
+      ctx.fill();
+      ctx.strokeStyle = estilo.color;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash(estilo.trazo);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    function puntoApoyo(g) {
+      if (g.superficie === 'TALÓN') return g.talon;
+      if (g.superficie === 'PLANTA') {
+        const f = .22 + .58*(g.q-8)/(37-8);
+        return g.punto([f*longitudPie,0]);
+      }
+      return g.punta;
+    }
+
+    function dibujarPiernas(modelo) {
+      const {ctx,width,height} = lienzo('piernas');
+      const escala = Math.min((height-56)/196,width/320);
+      const centro = [width/2,height-34];
+      ctx.fillStyle = '#51647e';
+      ctx.textAlign = 'right';
+      ctx.fillText('Avance →',width-12,18);
+      ctx.save();
+      ctx.translate(...centro);
+      ctx.scale(escala,-escala);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      linea(ctx,[[-145,suelo],[145,suelo]],'#859ab1',1.8);
+      const [hx,hy] = modelo.cadera;
+      linea(ctx,[[hx-13,hy+3],[hx+14,hy+3]],'#b2c2d4',9);
+      for (const g of [...modelo.extremidades].reverse()) {
+        const estilo = pies[g.lado];
+        linea(ctx,[modelo.cadera,g.rodilla,g.tobillo],estilo.relleno,10);
+        linea(ctx,[modelo.cadera,g.rodilla,g.tobillo],estilo.color,3.8,estilo.trazo);
+        siluetaPie(ctx,g,estilo);
+        circulo(ctx,g.rodilla,4.6,'#fff',estilo.color);
+        circulo(ctx,g.tobillo,3.6,'#fff',estilo.color);
+      }
+      circulo(ctx,modelo.cadera,5.6,'#f9fcff','#203c60',2);
+      for (const g of modelo.extremidades) {
+        if (!g.superficie) continue;
+        const estilo = pies[g.lado];
+        const punto = puntoApoyo(g);
+        if (g.enApoyo) {
+          if (el('vectores').checked) {
+            const [x,y] = punto;
+            flecha(ctx,punto,[x,y+69*fuerza(vertical,g.q)],'#2865e9');
+            flecha(ctx,punto,[x-180*fuerza(anteroposterior,g.q),y],'#c9323f');
+          }
+        }
+        circulo(ctx,punto,3.5,g.enApoyo ? estilo.color : '#fff',estilo.color);
+      }
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      for (const g of modelo.extremidades) {
+        if (!g.superficie) continue;
+        const [x] = puntoApoyo(g);
+        const xRotulo = Math.max(50,Math.min(width-50,centro[0]+escala*x));
+        ctx.fillStyle = pies[g.lado].color;
+        const inicial = g.lado === 'derecho' ? 'D' : 'I';
+        const yRotulo = centro[1] + (g.lado === 'derecho' ? 14 : 25);
+        ctx.fillText(inicial+' · '+g.superficie,xRotulo,yRotulo);
+      }
+    }
+
+    function lectura(p, banda) {
+      if (p === 0 || p === cicloCompleto) {
+        return 'El talón derecho toca el suelo y comienza el primer doble apoyo. El pie izquierdo aún empuja con el antepié. La carga del pie que acaba de contactar parte de cero.';
+      }
+      if (p === despegueIzquierdo) {
+        return 'El pie izquierdo despega por los dedos. Su fuerza llega a cero y comienza el apoyo simple derecho.';
+      }
+      if (p === desfaseIzquierdo) {
+        return 'El talón izquierdo toca el suelo y comienza el segundo doble apoyo. El pie derecho sigue en contacto por el antepié. La fuerza izquierda parte de cero y aumenta a medida que recibe carga.';
+      }
+      if (p === finApoyo) {
+        return 'El pie derecho despega por los dedos. Su fuerza llega a cero y comienza el apoyo simple izquierdo.';
+      }
+      return [
+        'La carga pasa del antepié izquierdo al pie derecho. La fuerza vertical derecha aumenta mientras la izquierda desciende.',
+        'Solo el pie derecho recibe fuerza de reacción del suelo. Su componente anteroposterior pasa del frenado a la propulsión.',
+        'El pie izquierdo recibe carga mientras el pie derecho termina de impulsar y se descarga.',
+        'Solo el pie izquierdo recibe fuerza de reacción del suelo. La pierna derecha oscila hacia el próximo contacto.'
+      ][banda];
+    }
+
+    function actualizar() {
+      const p = Number(ciclo.value);
+      const modelo = modeloMarcha(p);
+      const [derecha,izquierda] = modelo.extremidades;
+      const nombres = ['Primer doble apoyo','Apoyo simple derecho','Segundo doble apoyo','Apoyo simple izquierdo'];
+      const evento = p === 0 || p === cicloCompleto ? 'Contacto de talón derecho'
+        : p === despegueIzquierdo ? 'Despegue izquierdo'
+        : p === desfaseIzquierdo ? 'Contacto de talón izquierdo'
+        : p === finApoyo ? 'Despegue derecho' : '';
+      const apoyo = nombres[modelo.banda];
+      el('instante').textContent = p + ' % del ciclo derecho · ' + (evento || apoyo);
+      el('tipoApoyo').textContent = apoyo;
+      el('estadoD').textContent = derecha.texto;
+      el('estadoI').textContent = izquierda.texto;
+      el('piernas').setAttribute('aria-label',
+        'Vista lateral. ' + apoyo + '. Pie derecho: ' + derecha.texto + '. Pie izquierdo: ' + izquierda.texto + '.');
+      for (const [id,f] of [
+        ['vd',fuerza(vertical,derecha.q)],['ad',fuerza(anteroposterior,derecha.q)],
+        ['vi',fuerza(vertical,izquierda.q)],['ai',fuerza(anteroposterior,izquierda.q)]
+      ]) el(id).textContent = formato.format(f) + ' BW';
+
+      el('lectura').textContent = lectura(p,modelo.banda);
+      botones.forEach(boton => boton.setAttribute('aria-pressed', Number(boton.dataset.p) === p));
+      bandas.forEach(boton => boton.setAttribute('aria-current', Number(boton.dataset.banda) === modelo.banda));
+      dibujarGrafica(p);
+      dibujarPiernas(modelo);
+    }
+
+    function irA(p) {
+      ciclo.value = Math.max(0, Math.min(100, p));
+      actualizar();
+    }
+
+    ciclo.addEventListener('input', actualizar);
+    el('vectores').addEventListener('change', actualizar);
+    ciclo.addEventListener('wheel', evento => {
+      evento.preventDefault();
+      irA(Number(ciclo.value) + Math.sign(evento.deltaY));
+    }, {passive:false});
+    el('atras').onclick = () => irA(Number(ciclo.value) - 1);
+    el('adelante').onclick = () => irA(Number(ciclo.value) + 1);
+    [...botones,...bandas].forEach(boton => boton.onclick = () => irA(Number(boton.dataset.p)));
+    document.addEventListener('keydown', evento => {
+      if (evento.target === ciclo) return;
+      if (!['ArrowLeft','ArrowRight'].includes(evento.key)) return;
+      if (!app.matches(':hover')) {
+        if (!app.contains(document.activeElement)) return;
+      }
+      evento.preventDefault();
+      irA(Number(ciclo.value) + (evento.key === 'ArrowRight' ? 1 : -1));
+    });
+
+    let temporizador = null;
+    el('play').onclick = () => {
+      if (temporizador !== null) {
+        clearInterval(temporizador);
+        temporizador = null;
+        el('play').textContent = '▶ Reproducir';
+      } else {
+        temporizador = setInterval(() => irA((Number(ciclo.value) + 1) % 101), 90);
+        el('play').textContent = 'Ⅱ Pausar';
+      }
+    };
+    window.addEventListener('resize', actualizar);
+    actualizar();
+  }
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(startMarchaSim, 100);
+  } else {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(startMarchaSim, 100));
+  }
+})();
+</script>
