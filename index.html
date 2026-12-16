@@ -5,39 +5,188 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Recursos Interactivos de Biomecánica</title>
   <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-hover: #0a355c;
+      --bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      max-width: 800px;
-      margin: 40px auto;
-      padding: 0 20px;
-      line-height: 1.6;
-      color: #333;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
-    h1 { color: #0056b3; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-    ul { list-style: none; padding: 0; }
-    li { margin: 12px 0; }
-    a {
-      display: block;
-      padding: 15px;
-      background: #f8f9fa;
-      border: 1px solid #ddd;
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+    }
+    header h1 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    header p { opacity: 0.9; max-width: 600px; margin: 0 auto 1.5rem; }
+    
+    .search-box {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.75rem 1.2rem;
+      border-radius: 99px;
+      border: none;
+      font-size: 1rem;
+      outline: none;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 0 1.5rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid #e2e8f0;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+    .tag {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+    }
+    .card h2 { font-size: 1.2rem; margin-bottom: 0.5rem; color: var(--primary); }
+    .card p { font-size: 0.92rem; color: var(--muted); margin-bottom: 1.5rem; }
+    
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: auto;
+    }
+    .btn {
+      flex: 1;
+      text-align: center;
+      padding: 0.6rem 0.8rem;
       border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
       text-decoration: none;
-      color: #0056b3;
-      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s;
     }
-    a:hover { background: #e9ecef; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover { background: #cbd5e1; }
   </style>
 </head>
 <body>
-  <h1>Recursos Interactivos de Biomecánica</h1>
-  <p>Selecciona una demostración para abrirla:</p>
-  
-  <ul>
-    <!-- Cambia las rutas y títulos por los de tus archivos reales -->
-    <li><a href="Marcha/13.1.4- DescripcionCinematicaMarcha.html">1. Descripción cinemática de la marcha</a></li>
-    <li><a href="Marcha/13.1.3-DescripcionCineticaMarcha-FuerzasReaccion.html">2. Descripción cinética de las fuerzas de reacción de la marcha</a></li>
-    <li><a href="Marcha/13.1.5-DescripcionCineticaMarcha-MomentosFuerza.html">3. Descripción cinética de los momentos de fuerza de la marcha</a></li>
-  </ul>
+
+  <header>
+    <h1>Recursos Interactivos de Biomecánica</h1>
+    <p>Simulaciones y demostraciones para docencia</p>
+    <div class="search-box">
+      <input type="text" id="buscador" placeholder="Buscar simulación por título o tema...">
+    </div>
+  </header>
+
+  <main>
+    <div class="grid" id="catalogo">
+
+      <!-- TARJETA 1: Duplica este bloque por cada demo que tengas -->
+      <article class="card">
+        <div>
+          <span class="tag">Cinemática</span>
+          <h2>Descripción cinemática de la marcha</h2>
+          <p>Simulación interactiva de ángulos articulares y fases del ciclo de la marcha humana.</p>
+        </div>
+        <div class="actions">
+          <a href="marcha/DescripcionCinematicaMarcha.html" class="btn btn-primary" target="_blank">Abrir simulación</a>
+          <!-- <button class="btn btn-secondary" onclick="copiarIframe('marcha/DescripcionCinematicaMarcha.html', this)">Copiar Moodle</button> -->
+        </div>
+      </article>
+
+      <!-- TARJETA 2 -->
+      <article class="card">
+        <div>
+          <span class="tag">Dinámica</span>
+          <h2>Descripción de las fuerzas de reacción del suelo en la marcha</h2>
+          <p>Simulación interactiva de las fuerzas de reacción del suelo producidas en el apoyo del ciclo de la marcha.</p>
+        </div>
+        <div class="actions">
+          <a href="marcha/DescripcionCineticaMarcha-FuerzasReaccion.html" class="btn btn-primary" target="_blank">Abrir simulación</a>
+          <!-- <button class="btn btn-secondary" onclick="copiarIframe('marcha/DescripcionCineticaMarcha-FuerzasReaccion.html', this)">Copiar Moodle</button> -->
+        </div>
+      </article>
+
+      <!-- TARJETA 3 -->
+      <article class="card">
+        <div>
+          <span class="tag">Dinámica</span>
+          <h2>Descripción de los momentos de fuerza articulares en la marcha</h2>
+          <p>Simulación interactiva de los momoentos de fuerza articulares producidos en el apoyo del ciclo de la marcha.</p>
+        </div>
+        <div class="actions">
+          <a href="marcha/DescripcionCineticaMarcha-MomentosFuerza.html" class="btn btn-primary" target="_blank">Abrir simulación</a>
+          <!-- <button class="btn btn-secondary" onclick="copiarIframe('marcha/DescripcionCineticaMarcha-FuerzasReaccion.html', this)">Copiar Moodle</button> -->
+        </div>
+      </article>
+
+    </div>
+  </main>
+
+  <script>
+    // Filtro de búsqueda instantánea
+    document.getElementById('buscador').addEventListener('input', function(e) {
+      const texto = e.target.value.toLowerCase();
+      document.querySelectorAll('.card').forEach(card => {
+        const contenido = card.textContent.toLowerCase();
+        card.style.display = contenido.includes(texto) ? 'flex' : 'none';
+      });
+    });
+
+    // Genera y copia el código iframe con la URL absoluta actual de GitHub Pages
+    function copiarIframe(rutaRelativa, boton) {
+      const urlCompleta = new URL(rutaRelativa, window.location.href).href;
+      const codigoIframe = `<iframe src="${urlCompleta}" width="100%" height="600px" style="border: none;"></iframe>`;
+      
+      navigator.clipboard.writeText(codigoIframe).then(() => {
+        const textoOriginal = boton.textContent;
+        boton.textContent = '¡Copiado!';
+        boton.style.background = '#bbf7d0';
+        boton.style.color = '#166534';
+        setTimeout(() => {
+          boton.textContent = textoOriginal;
+          boton.style.background = '';
+          boton.style.color = '';
+        }, 2000);
+      });
+    }
+  </script>
 </body>
 </html>
