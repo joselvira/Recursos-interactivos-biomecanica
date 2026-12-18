@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Práctica de fases concéntricas y excéntricas en la marcha</title>
+<style>
+  :root {
+    font: 16px system-ui, sans-serif;
+    color: #17243a;
+    background: #f3f6fb;
+    --angulo: #b8343e;
+    --momento: #254e88;
+    --con: #d8efe4;
+    --exc: #ffe5ce;
+    --cero: #e8edf4;
+  }
+  * { box-sizing: border-box }
+  body { margin: 0 }
+  main { max-width: 1120px; margin: auto; padding: 24px }
+  h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); line-height: 1.12; margin: 8px 0 12px }
+  h2 { font-size: 1.06rem; margin: 0 0 10px }
+  p { margin: 0 0 10px; color: #455970 }
+  small { color: #51647e }
+  section {
+    background: white; border: 1px solid #dfe7f0;
+    border-radius: 15px; padding: 16px; margin-top: 14px;
+  }
+  .fila { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; justify-content: space-between }
+  .botones, .leyenda { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+  button, select {
+    font: inherit; color: #233650; background: white;
+    border: 1px solid #c8d6e9; border-radius: 9px; padding: 7px 10px;
+  }
+  button { cursor: pointer }
+  button:hover, button[aria-pressed=true] { background: #edf3ff; border-color: #9eb7e9 }
+  #play { background: #17243a; color: white }
+  input[type=range] { width: 100%; margin: 12px 0 7px; accent-color: #2865e9 }
+  .leyenda { margin: 8px 0; font-size: .85rem }
+  .clave, .estado { padding: 4px 8px; border-radius: 6px }
+  .con { background: var(--con) }
+  .exc { background: var(--exc) }
+  .cero { background: var(--cero) }
+  .angulo { color: var(--angulo) }
+  .momento { color: var(--momento) }
+  svg { display: block; width: 100%; height: auto }
+  .rejilla { stroke: #e0e8f1 }
+  .eje { stroke: #91a2b8 }
+  .marca-angulo { stroke: var(--angulo); stroke-dasharray: 3 4; opacity: .75 }
+  .marca-momento { stroke: var(--momento); stroke-dasharray: 7 4; opacity: .75 }
+  .cursor { stroke: #17243a; stroke-width: 1.6 }
+  .rotulo { font-size: 13px; fill: #455970 }
+  .curva { fill: none; stroke-width: 2.6 }
+  #lectura { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+  #lectura div { border-radius: 9px; padding: 9px; background: #f5f8fd }
+  #lectura strong { display: block; margin-top: 4px }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem }
+  th, td { text-align: left; border-bottom: 1px solid #e6edf6; padding: 7px }
+  .tabla { overflow-x: auto }
+  #aviso { margin-top: 9px }
+  @media (max-width: 650px) {
+    main { padding: 12px }
+    section { padding: 12px }
+    #lectura { grid-template-columns: 1fr }
+  }
+
+  :root { --borde: #dce5f1; --azul: #2457ac; --atenuado: #51647e }
+  header > small { font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--azul) }
+  header > p { line-height:1.55 }
+  section { box-shadow:0 10px 24px #243b5b0a }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid #85a9ed; outline-offset:2px }
+  .pistas { margin:12px 0 4px }
+  .pistas .angulo { color:var(--angulo) }
+  .pistas .momento { color:var(--momento) }
+  .ayuda { font-size:.86rem; line-height:1.5 }
+  .marca-apoyo { stroke:#64768e; stroke-width:1.1 }
+  .marca-angulo, .marca-momento { stroke-width:1.55 }
+  .grafica-scroll { overflow-x:auto }
+  .grafica-scroll svg { min-width:540px }
+  th { background:#f6f8fc; color:#334963 }
+  td { vertical-align:top }
+  tbody tr.activo { background:#f1f6ff }
+  .tramo-btn { white-space:nowrap; font-size:.83rem }
+  .tramo-btn[aria-current=true] { border-color:#84a8eb; background:#e4eeff; font-weight:750 }
+  .tabla select { width:100%; min-width:155px }
+  .tabla td:last-child { min-width:145px }
+  .retro { display:block; font-size:.78rem; line-height:1.4; margin-top:4px }
+  .bien { color:#186145 }
+  .mal { color:#a32536 }
+  #comprobar { background:var(--azul); color:white; border-color:var(--azul); font-weight:700 }
+  #resumen { margin:10px 0 0; min-height:1.3em }
+  .pie { line-height:1.55 }
+  [hidden] { display:none !important }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <small>Tema 13 · Marcha y carrera</small>
+    <h1>Práctica de fases concéntricas y excéntricas en la marcha</h1>
+    <p>Compara el sentido del movimiento articular con el sentido del momento interno en el mismo instante del ciclo.</p>
+  </header>
+
+  <section>
+    <div class="fila">
+      <label for="articulacion"><strong>Articulación</strong></label>
+      <select id="articulacion">
+        <option value="hip">Cadera</option>
+        <option value="knee">Rodilla</option>
+        <option value="ankle">Tobillo</option>
+      </select>
+      <div class="botones">
+        <button id="anterior" type="button">‹ Tramo anterior</button>
+        <button id="play" type="button">▶ Reproducir</button>
+        <button id="siguiente" type="button">Tramo siguiente ›</button>
+      </div>
+    </div>
+    <input id="ciclo" type="range" min="0" max="100" step=".1" value="0"
+           aria-label="Porcentaje del ciclo de marcha">
+
+    <div class="fila">
+      <strong id="instante"></strong>
+      <label><input id="solucion" type="checkbox"> Mostrar clasificación</label>
+    </div>
+    <div class="botones pistas" role="group" aria-label="Pistas de lectura de las gráficas">
+      <button id="pistaAngulo" class="angulo" type="button" aria-pressed="false">Mostrar cambios de movimiento</button>
+      <button id="pistaMomento" class="momento" type="button" aria-pressed="false">Mostrar cambios de momento</button>
+    </div>
+    <div id="lectura"></div>
+  </section>
+
+  <section>
+
+    <h2>Ángulo y momento interno sincronizados</h2>
+    <div class="leyenda">
+      <span class="angulo" id="leyendaAngulo" hidden>Rojo discontinuo · picos y valles del ángulo</span>
+      <span class="momento" id="leyendaMomento" hidden>Azul discontinuo · cruces por cero y límites de tramos nulos</span>
+      <span>Gris continuo · despegue al 60 % del ciclo</span>
+      <span class="clave con respuesta-clave" hidden>Concéntrica</span>
+      <span class="clave exc respuesta-clave" hidden>Excéntrica</span>
+      <span class="clave cero respuesta-clave" hidden>Sin clasificación</span>
+    </div>
+    <div class="grafica-scroll">
+      <svg id="grafica" viewBox="0 0 780 400" role="img"
+           aria-label="Ángulo y momento interno con el mismo eje de porcentaje del ciclo"></svg>
+    </div>
+    <p id="evento"></p>
+    <p class="ayuda">Para identificar el movimiento, mira si el ángulo sube o baja. Para identificar el momento interno, mira si su curva queda por encima o por debajo de cero.</p>
+  </section>
+
+
+  <section id="intervalos">
+    <h2>Practica por tramos</h2>
+    <p class="ayuda">Pulsa un tramo para llevar el cursor a su centro. Elige el sentido del movimiento y el del momento interno y pulsa «Comprobar respuestas».</p>
+    <p class="ayuda">La oscilación empieza en el 60 % del ciclo. <strong>En cadera y rodilla se infiere la fase durante el apoyo y la oscilación.</strong> El tobillo queda como «Sin clasificación» durante la oscilación porque su momento es nulo o próximo a cero en estas curvas.</p>
+    <div class="tabla">
+      <table>
+        <thead>
+          <tr><th scope="col">Tramo del ciclo</th><th scope="col">Movimiento</th><th scope="col">Momento interno</th><th scope="col">Fase inferida</th></tr>
+        </thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+    <div class="botones pistas">
+      <button id="comprobar" type="button">Comprobar respuestas</button>
+      <button id="reiniciar" type="button">Reiniciar respuestas de la articulación</button>
+    </div>
+    <p id="resumen" class="ayuda" role="status"></p>
+  </section>
+  <p id="aviso" class="pie"><small>El movimiento y el momento interno en el mismo sentido anatómico indican una fase concéntrica. Si tienen sentidos opuestos, la fase es excéntrica. Un momento nulo o una pendiente nula también deja ese instante sin clasificar. Al despegar desaparece la fuerza de reacción del suelo sobre ese pie. Los momentos internos articulares pueden continuar durante la oscilación.</small></p>
+  <p class="pie"><small>Curvas de los HTML docentes de marcha, basadas en Hamill y Knutzen (2009), figura 11-50.</small></p>
+</main>
+
+<script>
+'use strict';
+
+const datos = {
+  hip: {
+    nombre: 'Cadera',
+    angulo: [[0,32],[5,29],[10,24],[15,19],[20,13],[25,8],[30,3],[35,-1],[40,-5],[45,-8],[50,-10],[55,-8],[60,-4],[65,5],[70,16],[75,27],[80,35],[85,39],[90,38],[95,35],[100,32]],
+    momento: [[0,.55],[5,.43],[10,.32],[15,.24],[20,.17],[25,.08],[30,-.08],[35,-.25],[40,-.48],[45,-.68],[50,-.78],[55,-.43],[60,-.22],[65,-.2],[70,-.13],[75,-.06],[80,.02],[85,.1],[90,.18],[95,.28],[100,.36]],
+    creciente: 'Flexión', decreciente: 'Extensión',
+    positivo: 'Extensor', negativo: 'Flexor',
+    escala: [-15,60], saltos: [-15,0,15,30,45,60]
+  },
+  knee: {
+    nombre: 'Rodilla',
+    angulo: [[0,5],[5,14],[10,19],[15,18],[20,15],[25,11],[30,9],[35,8],[40,8],[45,11],[50,20],[55,39],[60,58],[65,66],[70,68],[75,63],[80,52],[85,35],[90,17],[95,7],[100,4]],
+    momento: [[0,-.12],[5,.35],[10,.55],[15,.43],[20,.28],[25,.1],[30,.01],[35,-.1],[40,-.18],[45,-.14],[50,.02],[55,.14],[60,.04],[65,.01],[70,0],[75,-.04],[80,-.1],[85,-.17],[90,-.24],[95,-.3],[100,-.35]],
+    creciente: 'Flexión', decreciente: 'Extensión',
+    positivo: 'Extensor', negativo: 'Flexor',
+    escala: [0,90], saltos: [0,15,30,45,60,75,90]
+  },
+  ankle: {
+    nombre: 'Tobillo',
+    angulo: [[0,-4],[5,-2],[10,0],[15,4],[20,7],[25,9],[30,10],[35,11],[40,9],[45,6],[50,1],[55,-7],[60,-17],[65,-9],[70,-2],[75,2],[80,4],[85,3],[90,2],[95,-1],[100,-4]],
+    momento: [[0,-.18],[5,-.2],[10,-.12],[15,.12],[20,.34],[25,.48],[30,.63],[35,.78],[40,.93],[45,1.08],[50,1.2],[53,1.15],[56,.88],[58,.48],[60,.04],[65,0],[70,0],[75,0],[80,0],[85,0],[90,0],[95,0],[100,0]],
+    creciente: 'Dorsiflexión', decreciente: 'Flexión plantar',
+    positivo: 'Plantarflexor', negativo: 'Dorsiflexor',
+    escala: [-30,40], saltos: [-30,-20,-10,0,10,20,30,40]
+  }
+};
+
+const el = id => document.getElementById(id);
+const ciclo = el('ciclo');
+const mostrar = el('solucion');
+const finApoyo = 60;
+const momentoCasiNulo = 'Nulo o próximo a cero';
+const respuestas = new Map();
+let claveActual = 'hip';
+let comprobacionVisible = false;
+function pistaActiva(id) {
+  return el(id).getAttribute('aria-pressed') === 'true';
+}
+const colores = {con:'#d8efe4', exc:'#ffe5ce', cero:'#e8edf4'};
+const nombres = {con:'Concéntrica', exc:'Excéntrica', cero:'Sin clasificación'};
+const formato = (n,d=1) => n.toFixed(d).replace('.',',');
+const signo = n => Math.abs(n) < 1e-8 ? 0 : Math.sign(n);
+const X = p => 68 + 692*p/100;
+
+function segmento(puntos, i, mantenerCero) {
+  const [x0,y0] = puntos[i];
+  const [x1,y1] = puntos[i+1];
+  const [xp,yp] = puntos[Math.max(0,i-1)];
+  const [xs,ys] = puntos[Math.min(puntos.length-1,i+2)];
+  const h = x1-x0;
+  if (mantenerCero && y0 === 0 && y1 === 0) return {x0,x1,h,a:0,b:0,c:0,d:0};
+  let m0 = (y1-yp)/(x1-xp);
+  let m1 = (ys-y0)/(xs-x0);
+  if (mantenerCero && y0 === 0 && yp === 0) m0 = 0;
+  if (mantenerCero && y1 === 0 && ys === 0) m1 = 0;
+  return {
+    x0,x1,h,
+    a:2*y0-2*y1+h*(m0+m1),
+    b:3*y1-3*y0-h*(2*m0+m1),
+    c:h*m0,d:y0
+  };
+}
+
+function curva(puntos, mantenerCero=false) {
+  const tramos = puntos.slice(1).map((_,i)=>segmento(puntos,i,mantenerCero));
+  function evaluar(p, derivada=false) {
+    const s = tramos.find(tramo=>p<=tramo.x1) || tramos.at(-1);
+    const t = (p-s.x0)/s.h;
+    return derivada ? ((3*s.a*t+2*s.b)*t+s.c)/s.h : ((s.a*t+s.b)*t+s.c)*t+s.d;
+  }
+  return {tramos,evaluar};
+}
+
+function raicesCuadraticas(a,b,c) {
+  if (Math.abs(a)<1e-10) return Math.abs(b)<1e-10 ? [] : [-c/b];
+  const discriminante=b*b-4*a*c;
+  if (discriminante<0) return [];
+  const r=Math.sqrt(discriminante);
+  return [(-b-r)/(2*a),(-b+r)/(2*a)];
+}
+
+function criticos(s) {
+  return raicesCuadraticas(3*s.a,2*s.b,s.c).filter(t=>t>0 && t<1);
+}
+
+function cerosMomento(momento) {
+  const candidatos = [];
+  for (const s of momento.tramos) {
+    const f=t=>((s.a*t+s.b)*t+s.c)*t+s.d;
+    const cortes=[0,...criticos(s).sort((a,b)=>a-b),1];
+    for (let i=0;i<cortes.length-1;i++) {
+      let a=cortes[i], b=cortes[i+1];
+      if (signo(f(a))===0) candidatos.push(s.x0+a*s.h);
+      if (signo(f(b))===0) candidatos.push(s.x0+b*s.h);
+      if (signo(f(a))*signo(f(b))>=0) continue;
+      const inicial=signo(f(a));
+      for (let paso=0;paso<38;paso++) {
+        const medio=(a+b)/2;
+        if (Math.sign(f(medio))===inicial) a=medio;
+        else b=medio;
+      }
+      candidatos.push(s.x0+(a+b)*s.h/2);
+    }
+  }
+  return unicos(candidatos).filter(p=>p>0 && p<100 &&
+    signo(momento.evaluar(p-.001))!==signo(momento.evaluar(p+.001)));
+}
+
+function unicos(lista) {
+  return lista.sort((a,b)=>a-b).filter((p,i,orden)=>i===0 || p-orden[i-1]>1e-5);
+}
+
+function construir(clave) {
+  const d=datos[clave], a=curva(d.angulo), m=curva(d.momento,true);
+  const candidatos=a.tramos.flatMap(s=>[s.x0,...criticos(s).map(t=>s.x0+t*s.h)]);
+  const angulos=unicos(candidatos).filter(p=>p>0 && p<100 &&
+    signo(a.evaluar(p-.001,true))!==signo(a.evaluar(p+.001,true)));
+  // Durante la oscilación, la curva de tobillo de este ejemplo se lee en conjunto como próxima a cero.
+  const momentos=cerosMomento(m).filter(p=>clave!=='ankle' || p<finApoyo);
+  const cortes=unicos([0,finApoyo,100,...angulos,...momentos]);
+  const intervalos=cortes.slice(1).map((fin,i)=>{
+    const inicio=cortes[i], p=(inicio+fin)/2;
+    return {inicio,fin,...lectura(d,a.evaluar(p,true),m.evaluar(p),p)};
+  });
+  return {d,a,m,angulos,momentos,cortes,intervalos};
+}
+
+function lectura(d,pendiente,momento,p) {
+  const movimiento=signo(pendiente);
+  const sentidoMomento=signo(momento);
+  const tobilloEnOscilacion=d===datos.ankle && p>=finApoyo;
+  const producto=movimiento*sentidoMomento;
+  return {
+    movimiento: movimiento>0 ? d.creciente : movimiento<0 ? d.decreciente : 'Pendiente nula',
+    momento: tobilloEnOscilacion ? momentoCasiNulo :
+      sentidoMomento>0 ? d.positivo : sentidoMomento<0 ? d.negativo : 'Momento nulo',
+    tobilloEnOscilacion,
+    clase: tobilloEnOscilacion || producto===0 ? 'cero' :
+      producto<0 ? 'con' : 'exc'
+  };
+}
+
+let modelo=construir(claveActual);
+let temporizador=null;
+
+function linea(x1,y1,x2,y2,clase) {
+  return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" class="'+clase+'"/>';
+}
+
+function texto(x,y,cadena,ancla='start') {
+  return '<text x="'+x+'" y="'+y+'" text-anchor="'+ancla+'" class="rotulo">'+cadena+'</text>';
+}
+
+function panel(p,{titulo,sentidos,top,bottom,min,max,ticks,curva,color,eventos}) {
+  const Y=v=>bottom-(v-min)*(bottom-top)/(max-min);
+  let html=texto(68,top-29,titulo)+texto(68,top-11,sentidos);
+  if (mostrar.checked) {
+    for (const i of modelo.intervalos) {
+      html+='<rect x="'+X(i.inicio)+'" y="'+top+'" width="'+(X(i.fin)-X(i.inicio))+
+        '" height="'+(bottom-top)+'" fill="'+colores[i.clase]+'"/>';
+    }
+  }
+  for (const t of ticks) {
+    html+=linea(X(0),Y(t),X(100),Y(t),t===0?'eje':'rejilla');
+    html+=texto(58,Y(t)+4,String(t),'end');
+  }
+  for (const t of [0,20,40,60,80,100]) html+=linea(X(t),top,X(t),bottom,'rejilla');
+  html+=linea(X(finApoyo),top,X(finApoyo),bottom,'marca-apoyo');
+  if (pistaActiva('pistaAngulo')) {
+    for (const t of modelo.angulos) html+=linea(X(t),top,X(t),bottom,'marca-angulo');
+  }
+  if (pistaActiva('pistaMomento')) {
+    for (const t of modelo.momentos) html+=linea(X(t),top,X(t),bottom,'marca-momento');
+  }
+
+  const puntos=Array.from({length:501},(_,i)=>{
+    const q=i/5;
+    return (i?'L':'M')+X(q).toFixed(2)+' '+Y(curva.evaluar(q)).toFixed(2);
+  }).join(' ');
+  html+='<path d="'+puntos+'" class="curva" stroke="'+color+'"/>';
+  for (const q of eventos) {
+    html+='<circle cx="'+X(q)+'" cy="'+Y(curva.evaluar(q))+
+      '" r="4" fill="white" stroke="'+color+'" stroke-width="2"/>';
+  }
+  html+=linea(X(p),top,X(p),bottom,'cursor');
+  html+='<circle cx="'+X(p)+'" cy="'+Y(curva.evaluar(p))+
+    '" r="5" fill="'+color+'" stroke="white" stroke-width="2"/>';
+  return html;
+}
+
+function render() {
+  const p=Number(ciclo.value), {d,a,m}=modelo;
+  const resultado=lectura(d,a.evaluar(p,true),m.evaluar(p),p);
+  const faseVisible=mostrar.checked || resultado.tobilloEnOscilacion;
+  tramoActivo(p);
+  el('instante').textContent=formato(p)+' % del ciclo';
+  el('lectura').innerHTML=
+    '<div>Ángulo<strong>'+(mostrar.checked?resultado.movimiento+' · ':'')+formato(a.evaluar(p))+'°</strong></div>'+
+    '<div>Momento interno<strong>'+(mostrar.checked?resultado.momento+' · ':'')+formato(m.evaluar(p),2)+' N·m/kg</strong></div>'+
+    '<div>Fase inferida<strong class="estado '+(faseVisible?resultado.clase:'')+'">'+
+    (faseVisible?nombres[resultado.clase]:'Oculta')+'</strong></div>';
+  const angulo=panel(p,{
+    titulo:d.nombre+' · Ángulo (°)',
+    sentidos:'Pendiente positiva: '+d.creciente+' · Pendiente negativa: '+d.decreciente,
+    top:54,bottom:162,min:d.escala[0],max:d.escala[1],ticks:d.saltos,
+    curva:a,color:'#b8343e',eventos:pistaActiva('pistaAngulo')?modelo.angulos:[]
+  });
+  const momento=panel(p,{
+    titulo:d.nombre+' · Momento interno (N·m/kg)',
+    sentidos:'Positivo: '+d.positivo+' · Negativo: '+d.negativo,
+    top:228,bottom:348,min:-1,max:2,ticks:[-1,0,1,2],
+    curva:m,color:'#254e88',eventos:pistaActiva('pistaMomento')?modelo.momentos:[]
+  });
+  const eje=[0,20,40,60,80,100].map(q=>texto(X(q),369,q,'middle')).join('')+
+    texto(414,392,'Ciclo de marcha (%)','middle');
+  el('grafica').innerHTML=angulo+momento+eje;
+
+  const pico=modelo.angulos.find(t=>Math.abs(t-p)<.051);
+  const cero=modelo.momentos.find(t=>Math.abs(t-p)<.051);
+  const mensajes=[];
+  if (pistaActiva('pistaAngulo') && pico!==undefined) {
+    const antes=signo(a.evaluar(pico-.01,true)), despues=signo(a.evaluar(pico+.01,true));
+    mensajes.push(antes*despues===0 ? 'Límite de un tramo con pendiente nula.' :
+      antes>0 ? 'Pico del ángulo. La pendiente pasa de positiva a negativa.' :
+      'Valle del ángulo. La pendiente pasa de negativa a positiva.');
+  }
+  if (pistaActiva('pistaMomento') && cero!==undefined) mensajes.push(
+    signo(m.evaluar(cero-.01))*signo(m.evaluar(cero+.01))<0 ?
+      'El momento cruza por cero y cambia de sentido.' :
+      'Aquí empieza o termina un tramo con momento nulo.');
+  el('evento').textContent=mensajes.join(' ');
+}
+
+
+function opciones(lista, elegida) {
+  return ['<option value="">Selecciona…</option>', ...lista.map(valor =>
+    '<option' + (valor===elegida ? ' selected' : '') + '>' + valor + '</option>'
+  )].join('');
+}
+
+function actualizarTabla() {
+  const {d, intervalos} = modelo;
+  el('filas').innerHTML = intervalos.map((i, indice) => {
+    const guardada = respuestas.get(claveActual + ':' + indice) || {};
+    const tramo = formato(i.inicio) + '–' + formato(i.fin) + ' %';
+    const opcionNula = i.tobilloEnOscilacion ? momentoCasiNulo : 'Momento nulo';
+    return '<tr data-tramo="' + indice + '"><th scope="row"><button type="button" class="tramo-btn" data-indice="' + indice +
+      '">' + tramo + '</button></th><td><select data-campo="movimiento" aria-label="Movimiento, tramo ' + tramo + '">' +
+      opciones([d.creciente, d.decreciente, 'Pendiente nula'], guardada.movimiento) +
+      '</select><span class="retro movimiento-retro"></span></td><td><select data-campo="momento" aria-label="Momento interno, tramo ' + tramo + '">' +
+      opciones([d.positivo, d.negativo, opcionNula], guardada.momento) +
+      '</select><span class="retro momento-retro"></span></td><td class="fase-retro">—</td></tr>';
+  }).join('');
+  el('resumen').textContent = '';
+  actualizarCorreccion();
+}
+
+function actualizarCorreccion() {
+  let completos = 0, correctos = 0;
+  for (const [indice, fila] of [...el('filas').rows].entries()) {
+    const respuesta = respuestas.get(claveActual + ':' + indice) || {};
+    const i = modelo.intervalos[indice];
+    const movimientoCorrecto = respuesta.movimiento === i.movimiento;
+    const momentoCorrecto = respuesta.momento === i.momento;
+    const fase = fila.querySelector('.fase-retro');
+    for (const campo of ['movimiento','momento']) {
+      const retro = fila.querySelector('.'+campo+'-retro');
+      const acierto = respuesta[campo] === i[campo];
+      retro.className = 'retro ' + campo + '-retro ' + (acierto ? 'bien' : 'mal');
+      retro.textContent = respuesta.comprobada ? (acierto ? 'Correcto' :
+        (campo === 'movimiento' ? 'Revisa la pendiente' : 'Revisa la curva respecto a cero')) : '';
+      if (mostrar.checked) retro.textContent += (retro.textContent ? ' · ' : '') + i[campo];
+    }
+    const acierto = respuesta.comprobada && movimientoCorrecto && momentoCorrecto;
+    fase.innerHTML = i.tobilloEnOscilacion || acierto || mostrar.checked ? '<span class="estado '+i.clase+'">'+nombres[i.clase]+'</span>' : '—';
+    if (respuesta.comprobada) completos++;
+    if (acierto) correctos++;
+  }
+  if (comprobacionVisible) {
+    const sinCompletar = modelo.intervalos.length - completos;
+    el('resumen').textContent = completos ?
+      correctos + ' de ' + completos + ' tramos comprobados tienen ambas respuestas correctas.' +
+      (sinCompletar ? ' Faltan ' + sinCompletar + ' tramos por completar o comprobar.' : '') :
+      'Selecciona el movimiento y el momento de al menos un tramo.';
+  }
+}
+
+function tramoActivo(p) {
+  const indice = modelo.intervalos.findIndex((i, indice) =>
+    p < i.fin || indice === modelo.intervalos.length - 1
+  );
+  for (const [n, fila] of [...el('filas').rows].entries()) {
+    fila.classList.toggle('activo', n === indice);
+    fila.querySelector('button').setAttribute('aria-current', String(n === indice));
+  }
+  return indice;
+}
+
+function pausar() {
+  clearInterval(temporizador);
+  temporizador=null;
+  el('play').textContent='▶ Reproducir';
+}
+
+function irAlTramo(indice) {
+  const tramo = modelo.intervalos[indice];
+  if (!tramo) return;
+  pausar();
+  irA((tramo.inicio + tramo.fin) / 2);
+}
+
+function alternarPista(id, leyenda, mostrarTexto, ocultarTexto) {
+  const boton = el(id);
+  boton.addEventListener('click', () => {
+    const activa = boton.getAttribute('aria-pressed') !== 'true';
+    boton.setAttribute('aria-pressed', String(activa));
+    boton.textContent = activa ? ocultarTexto : mostrarTexto;
+    el(leyenda).hidden = !activa;
+    render();
+  });
+}
+
+el('filas').addEventListener('change', e => {
+  const campo = e.target.dataset.campo;
+  if (!campo) return;
+  const clave = claveActual + ':' + e.target.closest('tr').dataset.tramo;
+  const info = respuestas.get(clave) || {};
+  respuestas.set(clave, {...info, [campo]:e.target.value, comprobada:false});
+  actualizarCorreccion();
+});
+el('filas').addEventListener('click', e => {
+  const boton = e.target.closest('button[data-indice]');
+  if (boton) irAlTramo(Number(boton.dataset.indice));
+});
+el('comprobar').addEventListener('click', () => {
+  comprobacionVisible = true;
+  modelo.intervalos.forEach((_, indice) => {
+    const info = respuestas.get(claveActual + ':' + indice);
+    if (info) info.comprobada = Boolean(info.movimiento && info.momento);
+  });
+  actualizarCorreccion();
+});
+el('reiniciar').addEventListener('click', () => {
+  modelo.intervalos.forEach((_, indice) => respuestas.delete(claveActual + ':' + indice));
+  comprobacionVisible = false;
+  actualizarTabla();
+  render();
+  el('resumen').textContent = 'Respuestas reiniciadas para ' + modelo.d.nombre.toLowerCase() + '.';
+});
+alternarPista('pistaAngulo','leyendaAngulo','Mostrar cambios de movimiento','Ocultar cambios de movimiento');
+alternarPista('pistaMomento','leyendaMomento','Mostrar cambios de momento','Ocultar cambios de momento');
+
+function irA(p) {
+  ciclo.value=Math.max(0,Math.min(100,p)).toFixed(1);
+  render();
+}
+
+function saltar(direccion) {
+  irAlTramo(tramoActivo(Number(ciclo.value)) + direccion);
+}
+
+ciclo.addEventListener('input',render);
+el('articulacion').addEventListener('change',e=>{
+  pausar();
+  claveActual=e.target.value;
+  comprobacionVisible=false;
+  modelo=construir(claveActual);
+  actualizarTabla();
+  render();
+});
+mostrar.addEventListener('change',()=>{
+  actualizarCorreccion();
+  for (const clave of document.querySelectorAll('.respuesta-clave')) clave.hidden=!mostrar.checked;
+  render();
+});
+el('anterior').onclick=()=>saltar(-1);
+el('siguiente').onclick=()=>saltar(1);
+el('play').onclick=()=>{
+  if (temporizador!==null) {
+    pausar();
+  } else {
+    temporizador=setInterval(()=>{
+      const p=Number(ciclo.value);
+      irA(p>=100?0:p+1);
+    },90);
+    el('play').textContent='Ⅱ Pausar';
+  }
+};
+actualizarTabla();
+render();
+</script>
+</body>
+</html>
