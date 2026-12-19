@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descripción cinética de la carrera a través de las fuerzas de reacción del suelo</title>
+<style>
+  :root {
+    font: 16px system-ui, sans-serif;
+    color: #17243a;
+    background: #f3f6fb;
+    --azul: #2865e9;
+    --rojo: #c9323f;
+    --derecha: #203c60;
+    --izquierda: #356b71;
+    --vuelo: #edf1f7;
+    --simple: #eaf3ff;
+  }
+  * { box-sizing: border-box }
+  body { margin: 0 }
+  main { max-width: 1180px; margin: auto; padding: 24px }
+  h1 { font-size: clamp(1.5rem, 4vw, 2.4rem); line-height: 1.15; margin: 7px 0 12px }
+  h2 { font-size: 1.08rem; margin: 0 0 10px }
+  p { margin: 0 0 12px }
+  small, p { color: #51647e }
+  section {
+    background: white;
+    border: 1px solid #dfe7f0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap }
+  .leyenda, .fases { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: .88rem }
+  .muestra { display: inline-block; width: 22px; border-top: 3px solid; vertical-align: middle; margin-right: 5px }
+  .discontinua { border-top-style: dashed }
+  .azul { color: var(--azul) }
+  .rojo { color: var(--rojo) }
+  canvas { display: block; width: 100%; height: clamp(280px, 42vw, 350px) }
+  #piernas { height: clamp(235px, 30vw, 310px); border-radius: 12px; background: #f7faff }
+  header > small { color:#2457ac; font-weight:800; letter-spacing:.09em; text-transform:uppercase }
+  section { box-shadow:0 10px 24px #243b5b0a }
+  button:focus-visible, input:focus-visible { outline:3px solid #85a9ed; outline-offset:2px }
+  .banda-apoyos { display:grid; grid-template-columns:40fr 10fr 40fr 10fr; gap:2px; margin:4px 0 10px }
+  .banda-apoyos button { min-width:0; border-radius:6px; padding:6px 0; font-size:clamp(.65rem,1.4vw,.8rem); line-height:1.28; background:var(--simple) }
+  .banda-apoyos span { display:block; font-size:.64rem; white-space:nowrap; color:#51647e; font-weight:500 }
+  .banda-apoyos .vuelo { background:var(--vuelo) }
+  .banda-apoyos button[aria-current=true] { border-color:#2865e9; box-shadow:inset 0 -3px #2865e9; font-weight:750 }
+  .titulo-banda { display:block; margin-top:8px; font-size:.8rem; color:#51647e }
+  .esquema { margin:10px 0 0; line-height:1.45 }
+  .indicadores { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 }
+  .indicador { border:1px solid #dfe7f0; border-radius:6px; padding:4px 8px; font-size:.78rem }
+  .derecha { color:var(--derecha) }
+  .izquierda { color:var(--izquierda) }
+  #tipoApoyo { display:inline-block; margin-bottom:8px; border-radius:999px; background:#edf3ff; color:#254f92; padding:4px 9px; font-size:.82rem }
+  #lectura { line-height:1.55 }
+  .nota-flujo { line-height:1.45; display:block; margin-top:8px }
+  input[type=range] { width: 100%; margin: 14px 0; accent-color: var(--azul) }
+  button { border: 1px solid #ccd9ec; border-radius: 999px; background: white; color: #243952; padding: 7px 12px; font: inherit; cursor: pointer }
+  button:hover, button[aria-pressed=true] { background: #edf3ff; border-color: #9bb5e8 }
+  #play { background: #17243a; color: white }
+  .detalle { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+  th, td { padding: 9px 5px; border-bottom: 1px solid #e6edf6; text-align: right }
+  th:first-child { text-align: left }
+  #lectura { margin: 12px 0 0 }
+  .guias { font-size: .85rem; display: inline-flex; gap: 6px; align-items: center }
+  input[type=checkbox] { accent-color: var(--azul) }
+  .clave { margin: 8px 0 6px; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .82rem }
+  .clave[hidden] { display: none }
+  .clave span { display: inline-flex; align-items: center; gap: 5px }
+  .nota-grafica { display: block; line-height: 1.5 }
+  .etapas { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 7px 12px; font-size: .85rem }
+  .etapas[hidden] { display: none }
+  .etapas div { background:#f4f7fb; border-radius: 6px; padding: 5px 8px }
+  .etapas dt, .etapas dd { display: inline; margin: 0 }
+  .etapas dd { margin-left: 4px; font-weight: 650 }
+  .fuentes { font-size: .83rem; color:#51647e; margin: 15px 0 0; line-height: 1.5 }
+  .fuentes a { color:#2457ac }
+  .explicacion p { line-height: 1.55; margin: 0 0 8px }
+  .explicacion p:last-child { margin-bottom: 0 }
+  @media (max-width: 430px) {
+    table { font-size: .84rem }
+    .fases button { font-size: .78rem; padding: 6px 9px }
+    .banda-apoyos { grid-template-columns: minmax(0,4fr) minmax(2.4rem,1fr) minmax(0,4fr) minmax(2.4rem,1fr) }
+  }
+  @media (max-width: 700px) {
+    main { padding: 12px }
+    .detalle { grid-template-columns: 1fr; gap: 0 }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <small>Tema 13 · Marcha y carrera</small>
+    <h1>Descripción cinética de la carrera a través de las fuerzas de reacción del suelo</h1>
+    <p>Compara la fuerza vertical y anteroposterior de los dos pies a lo largo de un ciclo de carrera con contacto inicial de talón.</p>
+  </header>
+
+  <section>
+    <div class="fila">
+      <h2>Fuerzas de reacción del suelo</h2>
+      <label class="guias"><input type="checkbox" id="guias" checked> Señalar los picos verticales y el cruce A–P</label>
+    </div>
+    <div class="leyenda">
+      <span class="azul"><i class="muestra" aria-hidden="true"></i>Vertical</span>
+      <span class="rojo"><i class="muestra" aria-hidden="true"></i>Anteroposterior (A–P)</span>
+      <span><i class="muestra" aria-hidden="true"></i>Pie derecho</span>
+      <span><i class="muestra discontinua" aria-hidden="true"></i>Pie izquierdo</span>
+    </div>
+    <div class="clave" id="clave">
+      <span class="azul"><b aria-hidden="true">①</b> Primer pico vertical</span>
+      <span class="azul"><b aria-hidden="true">②</b> Segundo pico vertical</span>
+      <span class="rojo"><b aria-hidden="true">◆</b> Transición de frenado a propulsión</span>
+    </div>
+    <canvas id="grafica" role="img" aria-label="Fuerzas bilaterales durante el ciclo de carrera derecho. El segundo pico vertical ocurre antes de la transición de frenado a propulsión."></canvas>
+    <small class="nota-grafica">Fuerza en veces el peso corporal (<i>body weight</i>, BW). En la componente A–P, <strong>+</strong> indica frenado y <strong>−</strong>, propulsión. Las franjas grises indican vuelo.</small>
+  </section>
+
+  <section>
+    <div class="fila">
+      <strong id="instante">0 % del ciclo derecho</strong>
+      <div>
+        <button id="atras" aria-label="Retroceder un punto porcentual">‹</button>
+        <button id="play">▶ Reproducir</button>
+        <button id="adelante" aria-label="Avanzar un punto porcentual">›</button>
+      </div>
+    </div>
+    <input id="ciclo" type="range" min="0" max="100" step="0.1" value="0" aria-label="Porcentaje del ciclo derecho">
+    <strong class="titulo-banda">Fases de la pierna derecha · apoyo 0–40 % · balanceo 40–100 %</strong>
+    <div class="banda-apoyos" role="group" aria-label="Periodos de apoyo y vuelo">
+      <button type="button" data-banda="0" data-p="12" aria-label="Apoyo simple derecho, de 0 a 40 por ciento">Apoyo derecho<span>0–40</span></button>
+      <button type="button" class="vuelo" data-banda="1" data-p="45" aria-label="Primer vuelo, de 40 a 50 por ciento">Vuelo<span>40–50</span></button>
+      <button type="button" data-banda="2" data-p="62" aria-label="Apoyo simple izquierdo, de 50 a 90 por ciento">Apoyo izquierdo<span>50–90</span></button>
+      <button type="button" class="vuelo" data-banda="3" data-p="95" aria-label="Segundo vuelo, de 90 a 100 por ciento">Vuelo<span>90–100</span></button>
+    </div>
+    <div class="fases" role="group" aria-label="Instantes de referencia">
+      <button type="button" data-p="0">Contacto derecho</button>
+      <button type="button" data-hito="pico1">Primer pico vertical</button>
+      <button type="button" data-hito="pico2">Segundo pico vertical</button>
+      <button type="button" data-hito="cruce">Cruce A–P</button>
+      <button type="button" data-p="40">Despegue derecho</button>
+      <button type="button" data-p="50">Contacto izquierdo</button>
+      <button type="button" data-p="90">Despegue izquierdo</button>
+    </div>
+  </section>
+
+  <div class="detalle">
+    <section>
+      <h2>Posición de las extremidades inferiores</h2>
+      <canvas id="piernas" role="img" aria-label="Vista lateral esquemática de ambas piernas"></canvas>
+      <div class="indicadores">
+        <span class="indicador derecha"><i class="muestra" aria-hidden="true"></i><b>Derecha</b> · <span id="estadoD"></span></span>
+        <span class="indicador izquierda"><i class="muestra discontinua" aria-hidden="true"></i><b>Izquierda</b> · <span id="estadoI"></span></span>
+      </div>
+      <label class="esquema"><input type="checkbox" id="vectores" checked> Mostrar vectores de fuerza</label>
+      <small class="nota-flujo">Vista lateral.</small>
+    </section>
+    <section>
+      <h2>Fuerzas en el instante seleccionado</h2>
+      <strong id="tipoApoyo"></strong>
+      <table>
+        <thead>
+          <tr><th scope="col">Pie</th><th scope="col" class="azul">Vertical</th><th scope="col" class="rojo">Anteroposterior</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Derecho</th><td id="vd"></td><td id="ad"></td></tr>
+          <tr><th scope="row">Izquierdo</th><td id="vi"></td><td id="ai"></td></tr>
+        </tbody>
+      </table>
+      <dl class="etapas" id="etapas">
+        <div><dt class="azul">Vertical</dt> <dd id="etapaVertical"></dd></div>
+        <div><dt class="rojo">Anteroposterior</dt> <dd id="etapaAP"></dd></div>
+      </dl>
+      <p id="lectura"></p>
+    </section>
+  </div>
+  <section class="explicacion">
+    <h2>Picos verticales y fases de la fuerza anteroposterior</h2>
+    <p>En algunos manuales, el <strong>primer pico vertical</strong> se llama «pico de frenado vertical» y el <strong>segundo pico vertical</strong>, «pico de impulsión vertical». El segundo marca el paso de <strong>carga a descarga vertical</strong> en el perfil general del apoyo. El paso de <strong>frenado a propulsión</strong> se lee en el cruce principal por cero de la curva A–P.</p>
+    <p>En este ejemplo, el segundo pico vertical aparece hacia el <strong>16,5 %</strong> del ciclo, con la componente A–P todavía en frenado. El cambio a propulsión llega hacia el <strong>21,3 %</strong>.</p>
+    <p>Burns et al. (2023) observaron que, a 12 km/h, estos dos instantes quedaban más próximos en promedio en los corredores de élite.</p>
+  </section>
+
+  <p class="fuentes">Tiempos de apoyo y vuelo de la diapositiva 4 y valores aproximados de fuerza de la diapositiva 7 del Tema 13.2. Se aplica el mismo perfil al pie izquierdo con un desfase del 50 %. <a href="https://doi.org/10.3389/fphys.2023.1224459" target="_blank" rel="noopener">Burns et al. (2023)</a>.</p>
+</main>
+<script>
+'use strict';
+
+const hitos = {pico1:5, pico2:16.5, cruce:21.3};
+const {pico1,pico2,cruce} = hitos;
+const cicloCompleto = 100;
+const desfaseIzquierdo = 50;
+const finApoyo = 40;
+const despegueIzquierdo = desfaseIzquierdo + finApoyo;
+const inicioPlanta = 6;
+const finPlanta = 25;
+
+// Lecturas aproximadas de la diapositiva 7, en BW y % del ciclo de carrera.
+const vertical = prepararCurva([
+  [0,0],[1,.08],[2,.28],[3,.65],[4,1.21],[pico1,1.43],[6,1.32],[7,1.16],
+  [9,1.35],[11,1.62],[13,1.83],[15,1.98],[pico2,2],[18,1.96],[20,1.86],
+  [22,1.73],[24,1.56],[26,1.34],[28,1.08],[30,.79],[32,.54],[34,.32],
+  [36,.16],[38,.05],[finApoyo,0]
+]);
+const anteroposterior = prepararCurva([
+  [0,0],[1,.01],[2.5,-.05],[3.6,0],[5,.09],[7,.15],[9,.28],[10.5,.30],
+  [13,.22],[15,.17],[17,.12],[20,.045],[cruce,0],[23,-.09],[25,-.17],
+  [28,-.23],[31,-.20],[34,-.11],[37,-.035],[finApoyo,0]
+]);
+const longitudPaso = 158;
+const avancePorPorcentaje = 2 * longitudPaso / cicloCompleto;
+const suelo = 0;
+const muslo = 90, pierna = 87, longitudPie = 43;
+const tobilloLocal = [12, 14];
+const pies = {
+  derecho: {color:'#203c60', relleno:'#dce7f5', trazo:[]},
+  izquierdo: {color:'#356b71', relleno:'#e0eeec', trazo:[5,4]}
+};
+
+const el = id => document.getElementById(id);
+const ciclo = el('ciclo');
+const botones = document.querySelectorAll('.fases button');
+for (const boton of botones) {
+  if (boton.dataset.hito) boton.dataset.p = hitos[boton.dataset.hito];
+}
+const bandas = document.querySelectorAll('[data-banda]');
+const faseDerecha = p => p % cicloCompleto;
+// Redondear el desfase a la resolución del cursor para conservar los hitos exactos.
+const faseIzquierda = p => Math.round(((p + desfaseIzquierdo) % cicloCompleto) * 10) / 10;
+const rad = grados => grados * Math.PI / 180;
+const formato = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+
+const porcentaje = new Intl.NumberFormat('es-ES', {maximumFractionDigits:1});
+
+function valor(datos, p) {
+  const i = datos.findIndex(([x]) => p <= x);
+  if (i === 0) return datos[0][1];
+  const [x0,y0] = datos[i - 1];
+  const [x1,y1] = datos[i];
+  const t = (p - x0) / (x1 - x0);
+  return y0 + (y1 - y0) * t * t * (3 - 2 * t);
+}
+
+// Interpolación cúbica monótona por tramos, sin añadir picos o cruces entre muestras.
+function prepararCurva(muestras) {
+  const pendientes = muestras.slice(1).map(([x,y], i) => (y - muestras[i][1]) / (x - muestras[i][0]));
+  const tangentes = muestras.map((_, i) => {
+    if (i === 0 || i === muestras.length - 1) return 0;
+    const a = pendientes[i - 1], b = pendientes[i];
+    return a * b > 0 ? 2 * a * b / (a + b) : 0;
+  });
+  return {muestras,tangentes};
+}
+
+function fuerza({muestras,tangentes}, q) {
+  if (q <= 0 || q >= finApoyo) return 0;
+  const i = muestras.findIndex(([p]) => q <= p);
+  const [x0,y0] = muestras[i - 1], [x1,y1] = muestras[i];
+  const ancho = x1 - x0;
+  const t = (q - x0) / ancho, u = 1 - t;
+  return u*u*(1+2*t)*y0 + t*t*(3-2*t)*y1 +
+    ancho*(t*u*u*tangentes[i-1] - t*t*u*tangentes[i]);
+}
+
+function lienzo(id) {
+  const canvas = el(id);
+  const {width, height} = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.font = '12px system-ui';
+  return {ctx, width, height};
+}
+
+function linea(ctx, puntos, color, ancho = 1, guiones = []) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = ancho;
+  ctx.setLineDash(guiones);
+  ctx.beginPath();
+  puntos.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function dibujarGrafica(p) {
+  const {ctx, width, height} = lienzo('grafica');
+  const x = q => 51 + (width - 69) * q / cicloCompleto;
+  const y = f => 20 + (2.4 - f) * (height - 66) / 2.8;
+  const intervalosDeVuelo = [[finApoyo,desfaseIzquierdo],[despegueIzquierdo,cicloCompleto]];
+  ctx.fillStyle = '#edf1f7';
+  for (const [a,b] of intervalosDeVuelo) {
+    ctx.fillRect(x(a), y(2.4), x(b) - x(a), y(-.4) - y(2.4));
+  }
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#51647e';
+  for (const n of [-.4,0,.4,.8,1.2,1.6,2,2.4]) {
+    linea(ctx, [[x(0),y(n)],[x(100),y(n)]], n === 0 ? '#8393a8' : '#e1e8f2');
+    ctx.textAlign = 'right';
+    ctx.fillText(porcentaje.format(n), x(0) - 7, y(n));
+  }
+  linea(ctx, [[x(0),y(1)],[x(100),y(1)]], '#b6c3d3', 1, [5,4]);
+  ctx.textAlign = 'right';
+  ctx.fillText('1 BW', x(100) - 3, y(1) - 9);
+  ctx.textAlign = 'center';
+  for (const q of [0,20,40,50,60,80,90,100]) {
+    const limite = [0,finApoyo,desfaseIzquierdo,despegueIzquierdo,100].includes(q);
+    linea(ctx, [[x(q),y(2.4)],[x(q),y(-.4)]], limite ? '#aabbd0' : '#e1e8f2');
+    ctx.fillText(q, x(q), y(-.4) + 13);
+  }
+  ctx.fillText('Ciclo de carrera derecho (%)', (x(0) + x(100)) / 2, height - 8);
+  ctx.save();
+  ctx.translate(11, (y(2.4) + y(-.4)) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Fuerza (BW)', 0, 0);
+  ctx.restore();
+
+  const azul = '#2865e9', rojo = '#c9323f';
+  const anotar = el('guias').checked;
+  const referencias = [
+    {q:pico1, y:fuerza(vertical,pico1), color:azul, letra:'1'},
+    {q:pico2, y:fuerza(vertical,pico2), color:azul, letra:'2'},
+    {q:cruce, y:0, color:rojo}
+  ];
+  if (anotar) {
+    for (const inicio of [0,desfaseIzquierdo]) {
+      for (const ref of referencias) {
+        const px = x(inicio + ref.q);
+        linea(ctx, [[px,y(ref.y)],[px,y(-.4)]], ref.letra ? '#83a4de' : '#cb7180', 1.25, [3,4]);
+      }
+    }
+  }
+
+  // Durante la ausencia de contacto todas las fuerzas se superponen en la línea de cero.
+  for (const [datos,color] of [[vertical,azul],[anteroposterior,rojo]]) {
+    for (const [inicio,trazo] of [[0,[]],[desfaseIzquierdo,[7,4]]]) {
+      const puntos = Array.from({length:401}, (_,i) => {
+        const q = i * finApoyo / 400;
+        return [x(inicio + q),y(fuerza(datos,q))];
+      });
+      linea(ctx,puntos,color,2.65,trazo);
+    }
+  }
+
+  if (anotar) {
+    for (const inicio of [0,desfaseIzquierdo]) {
+      for (const ref of referencias) {
+        const px = x(inicio + ref.q), py = y(ref.y);
+        if (ref.letra) {
+          circulo(ctx,[px,py],3.7,'#fff',ref.color);
+          ctx.font = 'bold 11px system-ui';
+          ctx.fillStyle = ref.color;
+          ctx.fillText(ref.letra,px,py-13);
+        } else {
+          linea(ctx,[[px,py-5],[px+5,py],[px,py+5],[px-5,py],[px,py-5]],ref.color,1.7);
+        }
+      }
+    }
+  }
+
+  linea(ctx,[[x(p),y(2.4)],[x(p),y(-.4)]],'#35455d',1.45,[4,4]);
+  const q = p < desfaseIzquierdo || p === 100 ? faseDerecha(p) : faseIzquierda(p);
+  if (q >= finApoyo || q === 0) {
+    circulo(ctx,[x(p),y(0)],4,'#fff','#35455d');
+  } else {
+    circulo(ctx,[x(p),y(fuerza(vertical,q))],4.5,azul,'#fff');
+    circulo(ctx,[x(p),y(fuerza(anteroposterior,q))],4.5,rojo,'#fff');
+  }
+}
+
+function rotar([x,y], angulo) {
+  return [x*Math.cos(angulo)-y*Math.sin(angulo), x*Math.sin(angulo)+y*Math.cos(angulo)];
+}
+
+function posturaPie(q) {
+  // Coordenadas respecto a la pelvis, con altura positiva hacia arriba.
+  const talonEnApoyo = 54 - avancePorPorcentaje*q;
+  const anguloDespegue = -41;
+  let talon, angulo;
+  if (q <= inicioPlanta) {
+    angulo = rad(valor([[0,19],[inicioPlanta,0]],q));
+    talon = [talonEnApoyo,suelo];
+  } else if (q <= finPlanta) {
+    angulo = 0;
+    talon = [talonEnApoyo,suelo];
+  } else if (q <= finApoyo) {
+    // Con el talón elevado, el antepié permanece fijo en el suelo.
+    angulo = rad(valor([[finPlanta,0],[31,-8],[36,-22],[finApoyo,anguloDespegue]],q));
+    const [dx,dy] = rotar([longitudPie,0],angulo);
+    talon = [talonEnApoyo + longitudPie - dx, suelo - dy];
+  } else {
+    const talonDespegue = 54 + longitudPie - longitudPie*Math.cos(rad(anguloDespegue));
+    const siguienteTalon = 54 + 2*longitudPaso;
+    const recorrido = valor([[finApoyo,talonDespegue],[cicloCompleto,siguienteTalon]],q);
+    const altura = valor([[finApoyo,0],[45,16],[50,44],[58,76],[64,90],[70,76],
+      [76,49],[82,31],[90,18],[95,10],[cicloCompleto,0]],q);
+    angulo = rad(valor([[finApoyo,anguloDespegue],[48,-57],[56,-55],[66,-35],
+      [76,-8],[86,10],[cicloCompleto,19]],q));
+    const [,dy] = rotar([longitudPie,0],angulo);
+    talon = [recorrido-avancePorPorcentaje*q, suelo+altura-Math.min(0,dy)];
+  }
+  const punto = local => {
+    const [dx,dy] = rotar(local,angulo);
+    return [talon[0]+dx,talon[1]+dy];
+  };
+  const punta = punto([longitudPie,0]);
+  return {talon,punta,tobillo:punto(tobilloLocal),punto};
+}
+
+function apoyoPie(q) {
+  if (q === 0) return {texto:'talón · contacto inicial',superficie:'TALÓN'};
+  if (q < inicioPlanta) return {texto:'talón · acepta carga',superficie:'TALÓN'};
+  if (q <= finPlanta) return {texto:'planta · en apoyo',superficie:'PLANTA'};
+  if (q < finApoyo) return {texto:'antepié · talón elevado',superficie:'ANTEPIÉ'};
+  if (q === finApoyo) return {texto:'despegue de dedos',superficie:'DESPEGUE'};
+  return {texto:'en oscilación',superficie:''};
+}
+
+function rodillaEntre(cadera,tobillo) {
+  const dx = tobillo[0]-cadera[0], dy = tobillo[1]-cadera[1];
+  const distancia = Math.hypot(dx,dy);
+  const a = (muslo*muslo - pierna*pierna + distancia*distancia)/(2*distancia);
+  const h = Math.sqrt(Math.max(0,muslo*muslo-a*a));
+  return [cadera[0]+(a*dx-h*dy)/distancia, cadera[1]+(a*dy+h*dx)/distancia];
+}
+
+function modeloCarrera(p) {
+  const derecho = faseDerecha(p), izquierdo = faseIzquierda(p);
+  const pasos = {derecho,izquierdo};
+  const extremidades = Object.entries(pasos).map(([lado,q]) => ({
+    ...posturaPie(q), ...apoyoPie(q), lado, q, enApoyo:q<finApoyo
+  }));
+  // Las dos piernas comparten la pelvis. Se ajusta su altura a una postura alcanzable.
+  const alturaIdeal = valor([
+    [0,179],[7,175],[16,171],[23,174],[32,180],[40,184],[44,187],[50,179]
+  ],derecho % desfaseIzquierdo);
+  const alturaMaxima = Math.min(...extremidades.map(({tobillo:[x,y]}) =>
+    y + Math.sqrt((muslo+pierna-0.8)**2 - x*x)
+  ));
+  const cadera = [0,Math.min(alturaIdeal,alturaMaxima)];
+  for (const g of extremidades) g.rodilla = rodillaEntre(cadera,g.tobillo);
+  const banda = derecho < finApoyo ? 0
+    : derecho < desfaseIzquierdo ? 1
+    : derecho < despegueIzquierdo ? 2 : 3;
+  return {extremidades,cadera,banda};
+}
+
+function flecha(ctx, desde, hasta, color) {
+  const [x,y] = hasta;
+  const a = Math.atan2(y-desde[1],x-desde[0]);
+  if (Math.hypot(x-desde[0],y-desde[1]) < 3) return;
+  linea(ctx,[desde,hasta],color,2.2);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x-6*Math.cos(a-.43),y-6*Math.sin(a-.43));
+  ctx.lineTo(x-6*Math.cos(a+.43),y-6*Math.sin(a+.43));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function circulo(ctx, [x,y], radio, fondo, borde, ancho=1.5) {
+  ctx.beginPath();
+  ctx.arc(x,y,radio,0,Math.PI*2);
+  ctx.fillStyle = fondo;
+  ctx.fill();
+  ctx.strokeStyle = borde;
+  ctx.lineWidth = ancho;
+  ctx.stroke();
+}
+
+function siluetaPie(ctx,g,estilo) {
+  const contorno = [[0,0],[43,0],[43,4],[33,8],[23,11],[15,17],[8,16],[3,12],[0,6]].map(g.punto);
+  ctx.beginPath();
+  contorno.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fillStyle = estilo.relleno;
+  ctx.fill();
+  ctx.strokeStyle = estilo.color;
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash(estilo.trazo);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function puntoApoyo(g) {
+  if (g.superficie === 'TALÓN') return g.talon;
+  if (g.superficie === 'PLANTA') {
+    const f = .8*(g.q-inicioPlanta)/(finPlanta-inicioPlanta);
+    return g.punto([f*longitudPie,0]);
+  }
+  return g.punta;
+}
+
+function dibujarPiernas(modelo) {
+  const {ctx,width,height} = lienzo('piernas');
+  const escala = Math.min((height-67)/196,width/320);
+  const centro = [width/2,height-40];
+  ctx.fillStyle = '#51647e';
+  ctx.textAlign = 'right';
+  ctx.fillText('Avance →',width-12,20);
+  ctx.save();
+  ctx.translate(...centro);
+  ctx.scale(escala,-escala);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  linea(ctx,[[-145,suelo],[145,suelo]],'#859ab1',1.8);
+  const [hx,hy] = modelo.cadera;
+  linea(ctx,[[hx-13,hy+3],[hx+14,hy+3]],'#b2c2d4',9);
+  for (const g of [...modelo.extremidades].reverse()) {
+    const estilo = pies[g.lado];
+    linea(ctx,[modelo.cadera,g.rodilla,g.tobillo],estilo.relleno,10);
+    linea(ctx,[modelo.cadera,g.rodilla,g.tobillo],estilo.color,3.8,estilo.trazo);
+    siluetaPie(ctx,g,estilo);
+    circulo(ctx,g.rodilla,4.6,'#fff',estilo.color);
+    circulo(ctx,g.tobillo,3.6,'#fff',estilo.color);
+  }
+  circulo(ctx,modelo.cadera,5.6,'#f9fcff','#203c60',2);
+  for (const g of modelo.extremidades) {
+    if (!g.superficie) continue;
+    const estilo = pies[g.lado];
+    const punto = puntoApoyo(g);
+    if (g.enApoyo && el('vectores').checked) {
+      const [x,y] = punto;
+      flecha(ctx,punto,[x,y+67*fuerza(vertical,g.q)],'#2865e9');
+      // La curva conserva la convención docente: frenado positivo, propulsión negativa.
+      flecha(ctx,punto,[x-150*fuerza(anteroposterior,g.q),y],'#c9323f');
+    }
+    circulo(ctx,punto,3.5,g.enApoyo ? estilo.color : '#fff',estilo.color);
+  }
+  ctx.restore();
+
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 10px system-ui';
+  for (const g of modelo.extremidades) {
+    if (!g.superficie) continue;
+    const [x] = puntoApoyo(g);
+    const xRotulo = Math.max(50,Math.min(width-50,centro[0]+escala*x));
+    ctx.fillStyle = pies[g.lado].color;
+    const inicial = g.lado === 'derecho' ? 'D' : 'I';
+    ctx.fillText(inicial+' · '+g.superficie,xRotulo,centro[1]+18);
+  }
+}
+
+function lectura(p, pie) {
+  const {q,enApoyo} = pie;
+  if (p === 0 || p === 100 || p === desfaseIzquierdo) {
+    const lado = p === desfaseIzquierdo ? 'izquierdo' : 'derecho';
+    return 'El talón ' + lado + ' toca el suelo. La fuerza parte de cero y aumenta al cargar el apoyo. El otro pie sigue en el aire.';
+  }
+  if (p === finApoyo || p === despegueIzquierdo) {
+    const lado = p === finApoyo ? 'derecho' : 'izquierdo';
+    return 'El pie ' + lado + ' termina el apoyo por el antepié. Su fuerza cae a cero y comienza un periodo de vuelo.';
+  }
+  if (!enApoyo) return 'Ambos pies están en el aire. La fuerza de reacción del suelo es cero en los dos.';
+  if (q === pico1) return 'Primer pico vertical del apoyo, de aproximadamente 1,4 BW en la diapositiva.';
+  if (q === pico2) return 'Segundo pico vertical, de aproximadamente 2 BW. Comienza la descarga vertical mientras la componente A–P sigue indicando frenado.';
+  if (q === cruce) return 'La componente A–P cruza por cero de frenado a propulsión. La fuerza vertical ya ha pasado su segundo pico.';
+  if (q > pico2 && q < cruce) return 'La fuerza vertical ya disminuye y la componente A–P todavía indica frenado.';
+  if (q > cruce) return 'La componente A–P indica propulsión mientras continúa la descarga vertical.';
+  if (q < 3.6) return 'Comienza la carga del apoyo. La curva A–P muestra una breve oscilación inicial.';
+  return 'El pie en apoyo recibe la carga y la componente A–P indica frenado.';
+}
+
+function actualizar() {
+  const p = Number(ciclo.value);
+  const modelo = modeloCarrera(p);
+  const [derecha,izquierda] = modelo.extremidades;
+  const pie = derecha.enApoyo ? derecha : izquierda;
+  const nombres = ['Apoyo simple derecho','Primer vuelo','Apoyo simple izquierdo','Segundo vuelo'];
+  const evento = p === 0 || p === cicloCompleto ? 'Contacto de talón derecho'
+    : p === desfaseIzquierdo ? 'Contacto de talón izquierdo'
+    : p === finApoyo ? 'Despegue derecho'
+    : p === despegueIzquierdo ? 'Despegue izquierdo' : '';
+  const apoyo = nombres[modelo.banda];
+  el('instante').textContent = porcentaje.format(p) + ' % del ciclo derecho · ' + (evento || apoyo);
+  ciclo.setAttribute('aria-valuetext', porcentaje.format(p) + ' por ciento. ' + (evento || apoyo));
+  el('tipoApoyo').textContent = apoyo;
+  el('estadoD').textContent = derecha.texto;
+  el('estadoI').textContent = izquierda.texto;
+  el('piernas').setAttribute('aria-label',
+    'Vista lateral. ' + apoyo + '. Pie derecho: ' + derecha.texto + '. Pie izquierdo: ' + izquierda.texto + '.');
+  for (const [id,f] of [
+    ['vd',fuerza(vertical,derecha.q)],['ad',fuerza(anteroposterior,derecha.q)],
+    ['vi',fuerza(vertical,izquierda.q)],['ai',fuerza(anteroposterior,izquierda.q)]
+  ]) {
+    const visual = Math.abs(f) < .005 ? 0 : f;
+    el(id).textContent = (id[0] === 'a' && visual > 0 ? '+' : '') + formato.format(visual) + ' BW';
+  }
+  const q = pie.q;
+  const ap = fuerza(anteroposterior,q);
+  el('etapas').hidden = !pie.enApoyo;
+  el('etapaVertical').textContent = q < pico2 ? 'Carga' : q === pico2 ? 'Pico máximo' : 'Descarga';
+  el('etapaAP').textContent = q === cruce ? 'Cruce por cero'
+    : ap === 0 ? 'Fuerza nula'
+    : ap > 0 ? 'Frenado' : q < 3.6 ? 'Pulso inicial' : 'Propulsión';
+  el('lectura').textContent = lectura(p,pie);
+  botones.forEach(boton => boton.setAttribute('aria-pressed', Number(boton.dataset.p) === p));
+  bandas.forEach(boton => boton.setAttribute('aria-current', Number(boton.dataset.banda) === modelo.banda));
+  el('clave').hidden = !el('guias').checked;
+  dibujarGrafica(p);
+  dibujarPiernas(modelo);
+}
+
+function irA(p) {
+  ciclo.value = Math.max(0, Math.min(100, p));
+  actualizar();
+}
+
+ciclo.addEventListener('input', actualizar);
+el('vectores').addEventListener('change', actualizar);
+el('guias').addEventListener('change', actualizar);
+ciclo.addEventListener('wheel', evento => {
+  evento.preventDefault();
+  irA(Number(ciclo.value) + Math.sign(evento.deltaY));
+}, {passive:false});
+el('atras').onclick = () => irA(Number(ciclo.value) - 1);
+el('adelante').onclick = () => irA(Number(ciclo.value) + 1);
+[...botones,...bandas].forEach(boton => boton.onclick = () => irA(Number(boton.dataset.p)));
+document.addEventListener('keydown', evento => {
+  if (evento.target.closest('input,button,a') || !['ArrowLeft','ArrowRight'].includes(evento.key)) return;
+  evento.preventDefault();
+  irA(Number(ciclo.value) + (evento.key === 'ArrowRight' ? 1 : -1));
+});
+
+let temporizador = null;
+el('play').onclick = () => {
+  if (temporizador !== null) {
+    clearInterval(temporizador);
+    temporizador = null;
+    el('play').textContent = '▶ Reproducir';
+  } else {
+    temporizador = setInterval(() => {
+      const p = Number(ciclo.value);
+      irA(p === 100 ? 0 : Math.min(100,p+.5));
+    }, 40);
+    el('play').textContent = 'Ⅱ Pausar';
+  }
+};
+window.addEventListener('resize', actualizar);
+actualizar();
+</script>
+</body>
+</html>
