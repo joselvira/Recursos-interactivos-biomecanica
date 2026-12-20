@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f6fb">
+<title>La marcha: ángulos, fuerzas de reacción y momentos articulares</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#17243a;background:#f3f6fb;--ink:#17243a;--muted:#63738a;--blue:#2865e9;--red:#c9323f;--coral:#e87358;--teal:#356b71;--line:#e1e8f1;--paper:#fff;--soft:#edf3ff}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#edf3ff 0,#f6f8fc 260px,#f3f6fb 260px);min-height:100vh}
+.shell{max-width:1320px;margin:auto;padding:clamp(12px,2.2vw,26px)}
+.hero{margin:2px 0 14px}
+.eyebrow{display:flex;gap:9px;align-items:center;color:var(--blue);font-size:.75rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.eyebrow i{width:9px;height:9px;background:var(--coral);border-radius:50%}
+h1{font-size:clamp(1.4rem,3vw,2.2rem);letter-spacing:-.04em;line-height:1.1;margin:8px 0 6px}
+.lead{max-width:820px;color:var(--muted);line-height:1.5;margin:0;font-size:.92rem}
+
+/* pestañas */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tab{border:1px solid #d3deef;background:#fff;color:#3a4e6b;border-radius:12px;padding:10px 16px;font:inherit;font-size:.9rem;font-weight:750;cursor:pointer;box-shadow:0 3px 8px #243b5b0a}
+.tab small{display:block;font-weight:600;font-size:.7rem;color:#7a879a;margin-top:1px}
+.tab:hover{border-color:#9ab4ee;background:#f4f8ff}
+.tab[aria-selected="true"]{background:#1c2b42;color:#fff;border-color:#1c2b42}
+.tab[aria-selected="true"] small{color:#b9c6dc}
+.tab:focus-visible{outline:3px solid #85a9ed;outline-offset:2px}
+
+/* maquetación */
+.layout{display:grid;grid-template-columns:minmax(330px,420px) minmax(0,1fr);gap:16px;align-items:start}
+.left{position:sticky;top:8px;display:grid;gap:12px}
+.right{display:grid;gap:14px;min-width:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 28px #243b5b0d;overflow:hidden}
+.head{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:14px 16px 0}
+.kicker{font-size:.68rem;font-weight:850;letter-spacing:.11em;text-transform:uppercase;color:#8592a6}
+.head h2{font-size:1.02rem;margin:4px 0 0;letter-spacing:-.02em}
+.pill{background:var(--soft);color:#2e58a5;border-radius:99px;padding:6px 10px;font-size:.72rem;font-weight:800;white-space:nowrap}
+
+/* figura */
+.stage{background:radial-gradient(ellipse at 50% 100%,#e8eff8 0,transparent 60%);padding:2px 6px 0}
+.stage svg{display:block;width:100%;height:auto;max-height:340px}
+.legend-fig{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;font-size:.72rem;color:#617189;padding:0 10px 4px}
+.legend-fig i{display:inline-block;width:18px;height:0;border-top:4px solid;vertical-align:middle;margin-right:4px;border-radius:2px}
+.caption{text-align:center;color:#75849a;font-size:.72rem;padding:0 10px 10px}
+.vec-toggle{display:none;align-items:center;justify-content:center;gap:6px;font-size:.8rem;padding:0 10px 8px;cursor:pointer}
+.vec-toggle.on{display:flex}
+
+/* controles */
+.control-card{padding:12px 15px 13px;background:#fbfcfe}
+.controlrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pct{font-size:1.02rem;font-weight:850;font-variant-numeric:tabular-nums}
+.phase{display:inline-block;border-radius:99px;padding:4px 9px;background:#edf3ff;color:#315ba8;font-size:.72rem;font-weight:750;margin-left:4px}
+.buttons{display:flex;align-items:center;gap:6px}
+.btn{border:1px solid #dce4ef;background:#fff;border-radius:9px;height:32px;min-width:34px;color:#253751;font:inherit;font-size:.84rem;font-weight:750;cursor:pointer;padding:0 8px}
+.btn:hover,.btn:focus-visible{outline:3px solid #dce8ff;border-color:#9ab4ee}
+.play{background:#1c2b42;color:#fff;border-color:#1c2b42;padding:0 13px}
+.range{width:100%;height:26px;margin:0;accent-color:var(--blue);cursor:pointer;touch-action:pan-x}
+.range-labels{display:flex;justify-content:space-between;color:#8390a3;font-size:.68rem;margin-top:-2px}
+.strip-title{display:block;margin-top:8px;font-size:.7rem;font-weight:700;color:#51647e}
+.banda{display:grid;grid-template-columns:10fr 40fr 10fr 40fr;gap:3px;margin:3px 0 0}
+.banda button{min-width:0;border:1px solid #ccd9ec;border-radius:6px;background:#f0f3f8;color:#243952;padding:3px 1px;font:inherit;font-size:.66rem;line-height:1.15;cursor:pointer}
+.banda button.doble{background:#e4edfc}
+.banda button span{display:block;font-size:.6rem;color:#51647e}
+.banda button[aria-current="true"]{border-color:var(--blue);box-shadow:inset 0 -3px var(--blue);font-weight:700}
+.banda button:hover{background:#dbe7fb}
+.phase-buttons{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.phase-btn{border:1px solid #dce4ef;background:#fff;color:#4f6078;border-radius:999px;padding:4px 8px;font:inherit;font-size:.7rem;font-weight:650;cursor:pointer}
+.phase-btn:hover,.phase-btn.active{border-color:#b7c9ee;background:#edf3ff;color:#254f9d}
+.hint{font-size:.66rem;color:#8a96a8;margin:7px 0 0}
+
+/* gráficas */
+.graph-intro{font-size:.78rem;color:var(--muted);padding:6px 16px 0;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;padding:6px 16px 0}
+.legend i{display:inline-block;width:20px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}
+.legend i.dash{border-top-style:dashed}
+.graphs{display:grid;gap:10px;padding:8px 14px 6px}
+.graph{min-width:0;padding:8px 8px 4px;border:1px solid #edf1f6;border-radius:12px;background:#fff}
+.graph-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.graph-name{font-weight:850;font-size:.88rem}
+.gval{font-size:.74rem;font-weight:800;color:#315ba8;font-variant-numeric:tabular-nums}
+.graph svg{display:block;width:100%;height:auto;overflow:visible}
+.axis{stroke:#aab7c7;stroke-width:1}.grid{stroke:#e9eef4;stroke-width:1}.zero{stroke:#8594a7;stroke-width:1.2}
+.vline{stroke:#b0bfd3;stroke-width:1.1}
+.curve{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.cursor{stroke:#56667d;stroke-width:1.6;stroke-dasharray:4 4}
+.tick{fill:#7c899c;font-size:11px}.axis-title{fill:#34465c;font-size:11px;font-weight:700}.axis-sense{fill:#bd3b2b;font-size:9.5px;font-weight:700}
+.gnote{font-size:.7rem;color:#8a96a8;padding:0 16px 10px;margin:0;line-height:1.4}
+
+/* texto */
+.insight{padding:12px 16px;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center}
+.infoicon{background:#fff0eb;color:#ab4a32;border-radius:10px;width:34px;height:34px;display:grid;place-items:center;font-weight:900}
+.insight h3{font-size:.88rem;margin:0 0 3px}
+.insight p{font-size:.82rem;line-height:1.5;color:#617189;margin:0}
+.readout{padding:12px 16px 14px}
+.readout h3{font-size:.88rem;margin:0 0 6px}
+.readout p{font-size:.78rem;color:#617189;line-height:1.45;margin:6px 0}
+.rel-list{display:grid;gap:6px;margin-top:8px}
+.rel-row{display:grid;grid-template-columns:70px 1fr;gap:7px;font-size:.8rem;color:#617189;font-variant-numeric:tabular-nums}
+.rel-row b{color:#293a52}
+.convs{display:grid;gap:5px;margin-top:10px;padding-top:8px;border-top:1px solid #edf1f6}
+.conv{display:grid;grid-template-columns:74px 1fr;gap:7px;font-size:.74rem;color:#617189;line-height:1.4}
+.conv b{color:#1c2b42}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 5px;border-bottom:1px solid #e6edf6;text-align:right;font-size:.86rem}
+th:first-child{text-align:left;color:var(--ink)}
+th.az{color:var(--blue)}th.ro{color:var(--red)}
+.tipo{display:inline-block;margin-bottom:6px;border-radius:999px;background:#edf3ff;color:#254f92;padding:3px 9px;font-size:.78rem;font-weight:700}
+.reference-wrap{padding:8px 16px 12px}
+.reference-wrap svg{display:block;width:100%;height:auto;border:1px solid #edf1f6;border-radius:10px;background:#fff}
+.phase-highlight{fill:#f2a347;fill-opacity:.08;stroke:#d78124;stroke-width:3;rx:8}
+.reference-caption{font-size:.72rem;color:#718097;line-height:1.45;margin:8px 0 0}
+.source{text-align:center;color:#8793a6;font-size:.7rem;line-height:1.45;margin:16px 0 0}
+.source b{color:#617189}
+[hidden]{display:none!important}
+
+@media(max-width:980px){
+  .layout{grid-template-columns:1fr}
+  .left{position:static}
+  .stage svg{max-height:300px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div class="eyebrow"><i></i>Marcha</div>
+    <h1>La marcha humana: ángulos, fuerzas de reacción del suelo y momentos articulares</h1>
+    <h4>(Javier De Los Ríos Calonge y Jose Luis López Elvira)</h4>
+    <p class="lead">Reconstrucción a partir de datos medidos en una persona real de un ciclo de marcha completo.</p>
+    <p class="lead">Cambia de pestaña para ver el mismo instante desde la cinemática (ángulos), la cinética externa (fuerzas de reacción) o la cinética interna (momentos de fuerza articulares).</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Tipo de gráfica">
+    <button class="tab" role="tab" id="tab-ang" data-tab="ang" aria-selected="true">Ángulos articulares<small>Cinemática</small></button>
+    <button class="tab" role="tab" id="tab-grf" data-tab="grf" aria-selected="false">Fuerzas de reacción del suelo<small>Cinética externa</small></button>
+    <button class="tab" role="tab" id="tab-mom" data-tab="mom" aria-selected="false">Momentos de fuerza articulares<small>Cinética interna</small></button>
+  </div>
+
+  <div class="layout">
+    <!-- COLUMNA IZQUIERDA: figura + control de tiempo (comunes a las tres pestañas) -->
+    <div class="left">
+      <section class="card">
+        <div class="head"><div><div class="kicker">Vista lateral · plano sagital</div><h2>Representación del ciclo</h2></div></div>
+        <div class="stage">
+          <svg id="fig" viewBox="0 40 440 360" role="img" aria-label="Vista lateral de ambas extremidades durante el ciclo de la marcha">
+            <defs>
+              <linearGradient id="hotbone" x1="0" x2="1"><stop stop-color="#ffe5dc"/><stop offset=".5" stop-color="#d99583"/><stop offset="1" stop-color="#f6c2b3"/></linearGradient>
+              <linearGradient id="coolbone" x1="0" x2="1"><stop stop-color="#eaf6f4"/><stop offset=".5" stop-color="#9cc5c2"/><stop offset="1" stop-color="#d8ecea"/></linearGradient>
+              <marker id="arrV" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="12" refX="9.5" refY="5.5" orient="auto"><path d="M1 0.5L9.5 5.5L1 10.5" fill="none" stroke="#2865e9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+              <marker id="arrA" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="12" refX="9.5" refY="5.5" orient="auto"><path d="M1 0.5L9.5 5.5L1 10.5" fill="none" stroke="#c9323f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+              <marker id="arrR" markerUnits="userSpaceOnUse" markerWidth="22" markerHeight="20" refX="16" refY="9.5" orient="auto"><path d="M2 1L17 9.5L2 18" fill="none" stroke="#2865e9" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+              <marker id="momExt" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="12" refX="9.5" refY="5.5" orient="auto"><path d="M1 0.5L9.5 5.5L1 10.5" fill="none" stroke="#d62f3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+              <marker id="momFlex" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="12" refX="9.5" refY="5.5" orient="auto"><path d="M1 0.5L9.5 5.5L1 10.5" fill="none" stroke="#1f9d55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+            </defs>
+            <path d="M20 352H420" stroke="#bdcada" stroke-width="2"/>
+            <path id="groundTicks" d="M20 360H420" stroke="#cbd5e1" stroke-width="6" fill="none"/>
+            <g id="legL"></g>
+            <g id="hipRef">
+              <path id="pelvisLine" stroke="#93a1b4" stroke-width="3" stroke-linecap="round"/>
+              <circle id="hipJoint" r="13" fill="#fff" stroke="#6f7d90" stroke-width="4"/>
+              <circle id="hipDot" r="5" fill="#e87358"/>
+            </g>
+            <g id="legR"></g>
+            <g id="vectors"></g>
+            <g id="momArrows"></g>
+            <g id="jointLabels"></g>
+            <text x="220" y="392" text-anchor="middle" fill="#94a1b4" font-size="10" letter-spacing="1.1">AVANCE →</text>
+          </svg>
+        </div>
+        <div class="legend-fig">
+          <span><i style="border-color:#a45e4f"></i>Extremidad derecha (la del ciclo)</span>
+          <span><i style="border-color:#5a9a97"></i>Extremidad izquierda (desfasada 50 %)</span>
+        </div>
+        <label class="vec-toggle" id="vecToggle"><input type="checkbox" id="vectores" checked> Mostrar vectores de fuerza</label>
+        <div class="caption" id="figCaption"></div>
+      </section>
+
+      <section class="card control-card" aria-label="Control del ciclo">
+        <div class="controlrow">
+          <div class="pct"><span id="percentRead">0</span>% del ciclo <span id="phaseBadge" class="phase">Contacto inicial</span></div>
+          <div class="buttons">
+            <button type="button" class="btn" id="backBtn" aria-label="Retroceder un porcentaje">‹</button>
+            <button type="button" class="btn play" id="playBtn"><span id="playIcon">▶</span> <span id="playText">Reproducir</span></button>
+            <button type="button" class="btn" id="forwardBtn" aria-label="Avanzar un porcentaje">›</button>
+          </div>
+        </div>
+        <input id="cycleRange" class="range" type="range" min="0" max="100" step="1" value="0" aria-label="Porcentaje del ciclo de marcha de la extremidad derecha">
+        <div class="range-labels"><span>0 % · contacto</span><span id="toLabel">60 % · despegue</span><span>100 %</span></div>
+        <span class="strip-title">Apoyos en el ciclo de la extremidad derecha (%)</span>
+        <div class="banda" id="banda" role="group" aria-label="Periodos de apoyo">
+        </div>
+        <div class="phase-buttons" id="phaseButtons">
+          <button type="button" class="phase-btn" data-p="0">Contacto inicial</button>
+          <button type="button" class="phase-btn" data-p="12">Respuesta a la carga</button>
+          <button type="button" class="phase-btn" id="midBtn" data-p="30">Apoyo medio</button>
+          <button type="button" class="phase-btn" data-p="47">Apoyo terminal</button>
+          <button type="button" class="phase-btn" data-p="50">Contacto izquierdo</button>
+          <button type="button" class="phase-btn" id="toBtn" data-p="60">Despegue (60 %)</button>
+          <button type="button" class="phase-btn" data-p="75">Oscilación</button>
+        </div>
+        <p class="hint">Arrastra la barra, usa ← → o la rueda sobre la barra. Pulsa una fase para saltar a ese instante.</p>
+      </section>
+    </div>
+
+    <!-- COLUMNA DERECHA: contenido que cambia con la pestaña -->
+    <div class="right" role="tabpanel" id="panel" aria-live="off">
+      <section class="card">
+        <div class="head"><div><div class="kicker" id="gKicker"></div><h2 id="gTitle"></h2></div><span class="pill" id="gPill"></span></div>
+        <p class="graph-intro" id="gIntro"></p>
+        <div class="legend" id="gLegend" hidden></div>
+        <div class="graphs" id="graphs"></div>
+        <p class="gnote" id="gNote"></p>
+      </section>
+
+      <section class="card insight" aria-live="polite">
+        <div class="infoicon">i</div>
+        <div><h3 id="obsTitle"></h3><p id="obsText"></p></div>
+      </section>
+
+      <section class="card readout" id="readout"></section>
+
+      <section class="card" id="refCard" hidden>
+        <div class="head"><div><div class="kicker">Correspondencia por fases</div><h2>Vectores de fuerza de reacción del suelo (GRFVs) y momentos internos en los esquemas de referencia</h2></div><span id="referenceBadge" class="pill">Contacto inicial</span></div>
+        <div class="reference-wrap">
+          <svg id="phaseReference" viewBox="0 0 1468 417" role="img" aria-label="Esquemas por fases con la fuerza de reacción del suelo, CoP y momentos internos"><image href="img/Olney2005-fases-marcha.png" x="0" y="0" width="1468" height="417" preserveAspectRatio="none"/><rect id="phaseHighlight" class="phase-highlight" x="0" y="34" width="286" height="352"/></svg>
+          <p class="reference-caption"><b>Fuente de las viñetas:</b> Olney (2005). Las siglas GRFVs corresponden a <i>ground reaction force vectors</i> (vectores de fuerza de reacción del suelo) y CoP a <i>center of pressure</i> (centro de presión). Las viñetas ilustran posturas típicas de cada fase; consulta las curvas para conocer el momento de cada articulación en el instante seleccionado.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <p class="source"><b>Datos:</b> sujeto adulto sin patología (van Criekinge et al., A full-body motion capture gait dataset of 138 able-bodied adults across the life span and 50 stroke survivors. <i>Sci Data</i> (2023). ciclo de marcha normalizado: ángulos articulares, momentos internos (N·m/kg) y fuerzas de reacción (N/kg, expresadas aquí en veces el peso corporal). La extremidad izquierda se obtiene desfasando el ciclo un 50 %. El centro de presión se estima a partir del momento de tobillo. Esquemas de marcha por fases de Olney (2005). Las flechas de momento se sincronizan con el signo de las curvas y no representan músculos individuales.</p>
+</main>
+
+<script src="data/sub10-marcha.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ===================================================================
+   DATOS: un sujeto adulto sin patología (data/sub10-marcha.js, derivado del CSV original).
+   Ciclo normalizado 0–100 %, 1 punto cada 0,2 %.
+   =================================================================== */
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const GD = window.GAIT_DATA;
+const G = 9.81;                                   // las fuerzas del archivo están en N/kg → BW = valor / 9,81
+/* Muestreo lineal de una serie uniforme (0–100 %) */
+const samp = (arr, p) => {
+  const x = clamp(p, 0, 100) / 100 * (arr.length - 1), i = Math.min(Math.floor(x), arr.length - 2), t = x - i;
+  return arr[i] * (1 - t) + arr[i + 1] * t;
+};
+/* El primer y el último punto de un ciclo normalizado no coinciden exactamente: se reparte la
+   diferencia para que el movimiento sea continuo al repetir el ciclo. */
+const makePeriodic = arr => arr.map((v, i) => v - (arr[arr.length - 1] - arr[0]) * i / (arr.length - 1));
+
+const ANG = {
+  hip:   {name:'Cadera',  min:-10, max:50, ticks:[-10,0,10,20,30,40,50],           dir:['Flexión','Extensión'],   d: makePeriodic(GD.hip)},
+  knee:  {name:'Rodilla', min:-10, max:70, ticks:[-10,0,10,20,30,40,50,60,70],    dir:['Flexión','Extensión'],   d: makePeriodic(GD.knee)},
+  ankle: {name:'Tobillo', min:-15, max:20, ticks:[-15,-10,-5,0,5,10,15,20],       dir:['Dorsiflexión','Flex. plantar'], d: makePeriodic(GD.ankle)}
+};
+const PELVIS = makePeriodic(GD.pelvis);
+const MOM = {
+  hip:   {name:'Cadera',  min:-1,  max:1,   ticks:[-1,-.5,0,.5,1],      sense:['+ EXT','− FLEX'],      d: GD.mHip},
+  knee:  {name:'Rodilla', min:-1,  max:1,   ticks:[-1,-.5,0,.5,1],      sense:['+ EXT','− FLEX'],      d: GD.mKnee},
+  ankle: {name:'Tobillo', min:-.5, max:1.5, ticks:[-.5,0,.5,1,1.5],     sense:['+ PLANTAR','− DORSI'], d: GD.mAnkle}
+};
+/* Fuerzas de reacción en N/kg. Criterio de signo de la app: anteroposterior positivo = frenado. */
+const GRF_V  = GD.grfV.map(v => Math.max(0, v));   // la vertical no puede ser negativa (ruido del archivo)
+const GRF_FX = GD.grfAp;                          // hacia delante positivo (propulsión)
+const GRF_AP = GD.grfAp.map(v => -v);             // frenado positivo
+/* Despegue de dedos: primer instante tras el 50 % en que la fuerza vertical cae por debajo de 0,03 BW */
+const TOE_OFF = (() => { for (let i = Math.round((GRF_V.length - 1) / 2); i < GRF_V.length; i++) if (GRF_V[i] / G < 0.03) return i * 100 / (GRF_V.length - 1); return 62; })();
+const FIN_APOYO = Math.round(TOE_OFF), DESFASE_IZQ = 50, DESPEGUE_IZQ = FIN_APOYO - DESFASE_IZQ;
+
+/* Textos de fase */
+const ANG_NOTES = [
+  [0, 2, 'Contacto inicial · empieza el apoyo', 'El talón derecho contacta con el suelo por delante del cuerpo con la cadera flexionada (~42°), la rodilla ligeramente flexionada (~14°) y el tobillo cerca de la posición neutra (~-6°).'],
+  [3, 12, 'Respuesta a la carga', 'La rodilla se flexiona hasta ~26° (hacia el 10 %) para amortiguar el impacto mientras el pie se aplana sobre el suelo y el tobillo pasa a dorsiflexión.'],
+  [13, 31, 'Apoyo medio', 'La extremidad avanza sobre el pie apoyado: la cadera se extiende progresivamente, la rodilla vuelve hacia la extensión (~9–12°) y el tobillo se dorsiflexiona de forma continua.'],
+  [32, 50, 'Apoyo terminal', 'La cadera alcanza su máxima extensión (~-3° hacia el 50 %). El talón se despega, el tobillo llega a su máxima dorsiflexión (~13° hacia el 47 %) y la rodilla empieza a flexionarse.'],
+  [51, 62, 'Preoscilación · despegue', 'El tobillo pasa rápidamente a flexión plantar (máxima ~-10° hacia el 63 %) y la rodilla supera los 40° de flexión mientras los dedos despegan.'],
+  [63, 76, 'Oscilación inicial', 'La rodilla alcanza su máxima flexión (~62° hacia el 70 %) para elevar el pie y evitar que roce el suelo, mientras la cadera avanza hacia delante.'],
+  [77, 90, 'Oscilación media y terminal', 'La rodilla se extiende rápidamente y la cadera recupera su flexión para proyectar el paso hacia delante.'],
+  [91, 100, 'Preparación del contacto', 'La extremidad frena su avance con la rodilla casi extendida (~9–12°) y la cadera flexionada (~41°), lista para el siguiente contacto de talón.']
+];
+const MOM_PHASES = [[0,0,'Contacto inicial'],[1,20,'Respuesta a la carga / pie plano'],[21,40,'Apoyo medio'],[41,54,'Apoyo terminal / despegue de talón'],[55,64,'Preoscilación / despegue de dedos'],[65,78,'Oscilación inicial'],[79,92,'Oscilación media y terminal'],[93,100,'Preparación del contacto']];
+const MOM_DESC = [
+  [0,0,'Contacto inicial','La gráfica muestra el momento interno de cadera, rodilla y tobillo. Las flechas de la extremidad se sincronizan con el signo y la magnitud aproximada de cada curva.'],
+  [1,20,'Respuesta a la carga / pie plano','El momento extensor de rodilla aumenta al inicio del apoyo. El momento de tobillo cambia hacia el sentido plantarflexor mientras el CoP progresa desde el talón.'],
+  [21,40,'Apoyo medio','La cadera pasa desde un momento extensor hacia uno flexor. El momento plantarflexor del tobillo aumenta mientras el cuerpo progresa sobre el pie.'],
+  [41,54,'Apoyo terminal / despegue de talón','El momento plantarflexor del tobillo alcanza valores altos. La rodilla presenta un momento pequeño y la cadera se mantiene en flexión neta según la convención del gráfico.'],
+  [55,64,'Preoscilación / despegue de dedos','El momento de tobillo cae con rapidez hacia cero alrededor del despegue. La extremidad inicia la oscilación.'],
+  [65,78,'Oscilación inicial','La fuerza de reacción del suelo deja de actuar sobre este pie. Los momentos articulares reflejan la dinámica del miembro y no deben atribuirse solo a la GRFV.'],
+  [79,92,'Oscilación media y terminal','La rodilla desarrolla un momento flexor durante la preparación del contacto; la contribución de la GRFV no está presente mientras el pie está en el aire.'],
+  [93,100,'Preparación del contacto','El momento de cadera vuelve hacia extensión para preparar el contacto siguiente. El ciclo se cierra al 100 %.']
+];
+
+/* ===================================================================
+   UTILIDADES
+   =================================================================== */
+const $ = s => document.querySelector(s);
+const rad = d => d * Math.PI / 180;
+const inRange = (list, p) => list.find(([a,b]) => p >= a && p <= b) || list[0];
+const fmtAng = new Intl.NumberFormat('es-ES', {maximumFractionDigits:1, signDisplay:'exceptZero'});
+const fmtBW  = new Intl.NumberFormat('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtMom = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace('.', ',');
+
+/* Las series de datos son uniformes: ángulos y momentos se muestrean linealmente */
+const periodic = samp, interp = samp;
+const fuerza = (datos, q) => q < FIN_APOYO ? samp(datos, q) / G : 0;   // en BW (con signo)
+const phaseR = p => p % 100;
+const phaseL = p => (p + DESFASE_IZQ) % 100;
+
+function zeroCrossings(data) {
+  const out = []; let prev = null;
+  for (let p = 0; p <= 100; p++) {
+    const v = interp(data, p);
+    if (v === 0) continue;
+    if (prev && prev.v * v < 0) out.push(prev.p + (p - prev.p) * (-prev.v) / (v - prev.v));
+    prev = {p, v};
+  }
+  return out;
+}
+function momentWord(key, v) {
+  if (Math.abs(v) < .08) return 'próximo a cero';
+  if (key === 'ankle') return v > 0 ? 'plantarflexor (positivo)' : 'dorsiflexor (negativo)';
+  return v > 0 ? 'extensor (positivo)' : 'flexor (negativo)';
+}
+function bandaDe(p) { return p < DESPEGUE_IZQ ? 0 : p < DESFASE_IZQ ? 1 : p < FIN_APOYO ? 2 : 3; }
+
+/* Primer cambio de extensor a flexor de cadera y rodilla durante el apoyo */
+const MID_SUPPORT = Math.ceil(Math.max(...['hip','knee'].map(k => zeroCrossings(MOM[k].d).find(p => p >= 15 && p <= 40) ?? 40)));
+$('#midBtn').dataset.p = MID_SUPPORT;
+
+/* ===================================================================
+   FIGURA COMÚN (dos extremidades dirigidas por las curvas angulares)
+   =================================================================== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const LEG = {thigh:120, shin:118, foot:54, heel:22};
+const GROUND = 352, HIP_X = 220;
+const STYLES = {
+  R: {hi:'#ef927e', hiOp:.55, out:'#744f4a', bone:'url(#hotbone)', joint:'#f7ddd6', jointOut:'#8f574a', fib:'#9a695f', op:1},
+  L: {hi:'#7fb5b0', hiOp:.42, out:'#3d6a70', bone:'url(#coolbone)', joint:'#e3f1ef', jointOut:'#4b7f84', fib:'#6c9a9a', op:.9}
+};
+function legMarkup(P, s) {
+  const stroke = (id, c, w, extra = '') => `<path id="${P}${id}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+  return `<g opacity="${s.op}">
+    ${stroke('ThighHi', s.hi, 40, `stroke-opacity="${s.hiOp}"`)}
+    ${stroke('ShinHi', s.hi, 31, `stroke-opacity="${s.hiOp}"`)}
+    ${stroke('FootHi', s.hi, 23, `stroke-opacity="${s.hiOp}"`)}
+    ${stroke('FemurO', s.out, 13)}${stroke('FemurB', s.bone, 8)}
+    <circle id="${P}Knee" r="11" fill="${s.joint}" stroke="${s.jointOut}" stroke-width="3.5"/>
+    ${stroke('TibiaO', s.out, 11)}${stroke('TibiaB', s.bone, 7)}${stroke('Fibula', s.fib, 3)}
+    <circle id="${P}Ankle" r="8" fill="${s.joint}" stroke="${s.jointOut}" stroke-width="3"/>
+    ${stroke('FootO', s.out, 8)}${stroke('FootB', s.bone, 4.5)}${stroke('Toes', s.out, 2.4)}
+  </g>`;
+}
+$('#legR').innerHTML = legMarkup('R', STYLES.R);
+$('#legL').innerHTML = legMarkup('L', STYLES.L);
+
+function setD(id, a, b, c) {
+  $('#' + id).setAttribute('d', `M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}${c ? ` L${c.x.toFixed(1)} ${c.y.toFixed(1)}` : ''}`);
+}
+function setC(id, q) { const e = $('#' + id); e.setAttribute('cx', q.x.toFixed(1)); e.setAttribute('cy', q.y.toFixed(1)); }
+
+/* ---- Modelo del cuerpo a partir de los datos del sujeto ----
+   Segmentos rígidos de longitud constante (sin estirar ni encoger):
+   · muslo:  ángulo de cadera − inclinación de la pelvis (la cadera se mide respecto a la pelvis)
+   · pierna: muslo − flexión de rodilla
+   · pie:    pierna + dorsiflexión (calibrado para que el pie quede plano en el apoyo medio)
+   Después se reconstruye el avance de modo que el pie de apoyo no patine sobre el suelo. */
+const SOLE = 16;                         // distancia del tobillo a la suela
+const PX_PER_M = LEG.thigh / 0.36;       // escala px→m: el archivo no trae la altura del sujeto; se ajustó (muslo ≈ 0,36 m) para que los momentos de rodilla y cadera calculados con el vector de fuerza coincidan con los medidos
+const smoothstep = t => { t = clamp(t, 0, 1); return t*t*(3 - 2*t); };
+const rawPitch = q => {                  // grados; positivo = punta hacia arriba
+  const th = periodic(ANG.hip.d, q) - samp(PELVIS, q);
+  return th - periodic(ANG.knee.d, q) + periodic(ANG.ankle.d, q);
+};
+const PITCH_OFF = (() => { let s = 0, n = 0; for (let q = 10; q <= 35; q += .5) { s += rawPitch(q); n++; } return -s / n; })();
+const HEEL_OFF = (() => { for (let q = 25; q < FIN_APOYO; q += .2) if (rawPitch(q) + PITCH_OFF <= -4) return q; return 40; })();
+
+function pose(q) {
+  const hip = periodic(ANG.hip.d, q), knee = periodic(ANG.knee.d, q), ankle = periodic(ANG.ankle.d, q), pelvis = samp(PELVIS, q);
+  const A = rad(hip - pelvis), B = rad(hip - pelvis - knee);
+  const H = {x:0, y:0};
+  const K = {x:Math.sin(A)*LEG.thigh, y:Math.cos(A)*LEG.thigh};
+  const An = {x:K.x + Math.sin(B)*LEG.shin, y:K.y + Math.cos(B)*LEG.shin};
+  const pitch = rad(rawPitch(q) + PITCH_OFF);
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  const at = (u, v) => ({x: An.x + u*c + v*s, y: An.y - u*s + v*c});
+  const Heel = at(-LEG.heel, SOLE), Toe = at(LEG.foot, SOLE);
+  return {hip, knee, ankle, pelvis, H, K, An, Toe, Heel, ax:{x:c, y:-s}, bottom: Math.max(Heel.y, Toe.y) + 4};
+}
+const moved = (pt, o) => ({x: pt.x + o.x, y: pt.y + o.y});
+
+/* Punto del pie fijo respecto al suelo durante el apoyo: el talón hasta que se despega
+   y la punta a partir de entonces. */
+const TOE_REL = (() => { const g = pose(HEEL_OFF); return g.Toe.x - g.Heel.x; })();
+const contactX = q => { const g = pose(q); return q <= HEEL_OFF ? g.Heel.x : g.Toe.x - TOE_REL; };
+const XL = contactX(0) - contactX(DESFASE_IZQ);   // posición del talón izquierdo (el derecho está en 0)
+const STRIDE = 2 * XL;                            // longitud de zancada (px)
+
+/* Posición horizontal de la cadera en el "mundo": se apoya en la extremidad que está en el suelo
+   y se mezcla suavemente en los dobles apoyos. */
+function hipWorldX(p) {
+  const HR = -contactX(p), HL = XL - contactX(p - 50), HLprev = -XL - contactX(p + 50);
+  if (p < DESPEGUE_IZQ) { const w = smoothstep(p / DESPEGUE_IZQ); return HLprev * (1 - w) + HR * w; }
+  if (p < 50) return HR;
+  if (p < FIN_APOYO) { const w = smoothstep((p - 50) / DESPEGUE_IZQ); return HR * (1 - w) + HL * w; }
+  return HL;
+}
+
+/* Franjas de doble apoyo y apoyo simple: dependen del despegue del sujeto (≈ FIN_APOYO %) */
+{
+  const D = DESPEGUE_IZQ, F = FIN_APOYO;
+  const defs = [
+    ['doble',  0, Math.round(D / 2), 0, D,  `Primer doble apoyo, de 0 a ${D} por ciento`, 'Doble'],
+    ['simple', 1, 30, D, 50,          `Apoyo simple derecho, de ${D} a 50 por ciento`, 'Simple derecho'],
+    ['doble',  2, Math.round((50 + F) / 2), 50, F, `Segundo doble apoyo, de 50 a ${F} por ciento`, 'Doble'],
+    ['simple', 3, 80, F, 100,         `Apoyo simple izquierdo, de ${F} a 100 por ciento`, 'Simple izquierdo']
+  ];
+  const strip = $('#banda');
+  strip.style.gridTemplateColumns = defs.map(d => `${d[4] - d[3]}fr`).join(' ');
+  strip.innerHTML = defs.map(([cls, n, p, a, b, aria, txt]) => `<button type="button" class="${cls}" data-banda="${n}" data-p="${p}" aria-label="${aria}">${txt}<span>${a}–${b}</span></button>`).join('');
+  $('#toLabel').textContent = `${F} % · despegue`;
+  $('#toBtn').dataset.p = F; $('#toBtn').textContent = `Despegue (${F} %)`;
+}
+const TICKS = Math.max(1, Math.round(Math.abs(STRIDE) / 40));
+const TICK_PERIOD = Math.abs(STRIDE) / TICKS;
+$('#groundTicks').setAttribute('stroke-dasharray', `3 ${(TICK_PERIOD - 3).toFixed(2)}`);
+
+/* Peso de la extremidad derecha como extremidad "principal" de apoyo (se cede a la izquierda en los dobles apoyos) */
+function legWeight(p) {
+  if (p < DESPEGUE_IZQ) return smoothstep(p / DESPEGUE_IZQ);
+  if (p < 50) return 1;
+  if (p < FIN_APOYO) return 1 - smoothstep((p - 50) / DESPEGUE_IZQ);
+  return 0;
+}
+
+/* Centro de presión estimado: la línea de acción de la fuerza de reacción pasa por el punto
+   que equilibra el momento plantarflexor del tobillo (M = x·Fy + h·Fx, con x medido desde el tobillo). */
+function centerOfPressure(leg, q) {
+  const Fy = samp(GRF_V, q), Fx = samp(GRF_FX, q), M = samp(MOM.ankle.d, q);
+  const ha = Math.max(0, (GROUND - leg.An.y)) / PX_PER_M;                 // altura del tobillo (m)
+  const xEst = Fy > 0.5 ? leg.An.x + (M - ha * Fx) / Fy * PX_PER_M : null;
+  const xEnd = q < 30 ? leg.Heel.x : leg.Toe.x;                          // con poca carga: talón al inicio, punta al final
+  const w = smoothstep(Fy / 3);
+  const x = clamp(xEst === null ? xEnd : xEnd * (1 - w) + xEst * w, Math.min(leg.Heel.x, leg.Toe.x), Math.max(leg.Heel.x, leg.Toe.x));
+  const t = (x - leg.Heel.x) / (leg.Toe.x - leg.Heel.x || 1);
+  return {x, y: leg.Heel.y + (leg.Toe.y - leg.Heel.y) * t};
+}
+
+
+function drawLeg(P, g, o) {
+  const H = moved(g.H, o), K = moved(g.K, o), An = moved(g.An, o), Heel = moved(g.Heel, o), Toe = moved(g.Toe, o);
+  setD(P+'ThighHi', H, K); setD(P+'FemurO', H, K); setD(P+'FemurB', H, K);
+  setD(P+'ShinHi', K, An); setD(P+'TibiaO', K, An); setD(P+'TibiaB', K, An);
+  setD(P+'Fibula', {x:K.x-9, y:K.y+8}, {x:An.x-6, y:An.y-5});
+  setD(P+'FootHi', Heel, Toe); setD(P+'FootO', Heel, Toe); setD(P+'FootB', An, Toe);
+  setD(P+'Toes', Toe, {x:Toe.x + g.ax.x*11, y:Toe.y + g.ax.y*11}, {x:Toe.x + g.ax.x*20, y:Toe.y + g.ax.y*20});
+  setC(P+'Knee', K); setC(P+'Ankle', An);
+  return {H, K, An, Heel, Toe};
+}
+
+const mk = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const line = (from, to, attrs) => mk('path', {d:`M${from.x.toFixed(1)} ${from.y.toFixed(1)} L${to.x.toFixed(1)} ${to.y.toFixed(1)}`, fill:'none', 'stroke-linecap':'round', ...attrs});
+
+/* ===================================================================
+   GRÁFICAS GENÉRICAS (SVG) — una sola función para las tres pestañas
+   =================================================================== */
+let activeGraphs = [];
+function buildGraph(cfg) {
+  const {id, w, h, min, max, ticks, series, bands = [], vlines = [], yTitle, sense = null, xTitle, extra = '', name = '', headId = null} = cfg;
+  const l = 66, r = 14, t = 20, b = 34, pw = w - l - r, ph = h - t - b;
+  const X = p => l + pw * p / 100, Y = v => t + ph * (max - v) / (max - min);
+  const step = cfg.step || 1;
+  const n = Math.round(100 / step);
+  const path = fn => Array.from({length:n + 1}, (_, i) => { const p = i * step; return (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(fn(p)).toFixed(1); }).join(' ');
+  const mid = (t + h - b) / 2;
+  const grid = ticks.map(v => `<line class="${v === 0 ? 'zero' : 'grid'}" x1="${l}" y1="${Y(v)}" x2="${w - r}" y2="${Y(v)}"/><text class="tick" x="${l - 7}" y="${Y(v) + 3}" text-anchor="end">${String(v).replace('.', ',')}</text>`).join('');
+  const xt = [0,20,40,60,80,100].map(v => `<line class="axis" x1="${X(v)}" y1="${h - b}" x2="${X(v)}" y2="${h - b + 3}"/><text class="tick" x="${X(v)}" y="${h - b + 15}" text-anchor="middle">${v}</text>`).join('');
+  const bandSvg = bands.map(([a, c]) => `<rect x="${X(a)}" y="${t}" width="${X(c) - X(a)}" height="${ph}" fill="#e4edfc"/>`).join('');
+  const vl = vlines.map(p => `<line class="vline" x1="${X(p)}" y1="${t}" x2="${X(p)}" y2="${h - b}"/>`).join('');
+  const senseSvg = sense ? `<text class="axis-sense" transform="translate(30 ${(t + Y(0)) / 2}) rotate(-90)" text-anchor="middle">${sense[0]}</text><text class="axis-sense" transform="translate(30 ${(Y(0) + h - b) / 2}) rotate(-90)" text-anchor="middle">${sense[1]}</text>` : '';
+  const curves = series.map(s => `<path class="curve" stroke="${s.color}" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''} d="${path(s.fn)}"/>`).join('');
+  const markers = series.map(s => `<circle id="mk-${id}-${s.id}" r="${s.mr || 5}" fill="${s.hollow ? '#fff' : s.color}" stroke="${s.hollow ? s.color : '#fff'}" stroke-width="2" cx="${X(0)}" cy="${Y(s.fn(0))}"/>`).join('');
+  const head = name ? `<div class="graph-top"><span class="graph-name">${name}</span><span class="gval" id="gv-${id}"></span></div>` : '';
+  const html = `<div class="graph">${head}<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${cfg.aria}">
+    ${bandSvg}${vl}${grid}
+    <line class="axis" x1="${l}" y1="${t}" x2="${l}" y2="${h - b}"/><line class="axis" x1="${l}" y1="${h - b}" x2="${w - r}" y2="${h - b}"/>${xt}
+    <text class="axis-title" transform="translate(12 ${mid}) rotate(-90)" text-anchor="middle">${yTitle}</text>${senseSvg}
+    ${curves}${extra.replace(/__X\((\d+(?:\.\d+)?)\)/g, (_, p) => X(+p).toFixed(1)).replace(/__Y0/g, Y(0).toFixed(1))}
+    <line class="cursor" id="cur-${id}" x1="${X(0)}" y1="${t}" x2="${X(0)}" y2="${h - b}"/>${markers}
+    <text class="tick" x="${l + pw / 2}" y="${h - 3}" text-anchor="middle">${xTitle}</text>
+  </svg></div>`;
+  activeGraphs.push({id, X, Y, t, hb: h - b, series, head: cfg.head || null, headId: head ? 'gv-' + id : null});
+  return html;
+}
+
+function updateGraphs(p) {
+  for (const g of activeGraphs) {
+    const cur = $('#cur-' + g.id);
+    cur.setAttribute('x1', g.X(p)); cur.setAttribute('x2', g.X(p));
+    for (const s of g.series) {
+      const m = $(`#mk-${g.id}-${s.id}`);
+      m.setAttribute('cx', g.X(p)); m.setAttribute('cy', g.Y(s.fn(p)));
+    }
+    if (g.headId && g.head) $('#' + g.headId).textContent = g.head(p);
+  }
+}
+
+/* ===================================================================
+   CONFIGURACIÓN DE CADA PESTAÑA
+   =================================================================== */
+const TABS = {
+  ang: {
+    kicker: 'Marcha · plano sagital', title: 'Ángulos articulares', pill: 'Ángulo (°)',
+    intro: `Las tres gráficas comparten el mismo porcentaje del ciclo. La zona sombreada es el apoyo del pie derecho (0–${FIN_APOYO} %); la línea del ${FIN_APOYO} % marca el despegue. La línea discontinua vertical marca el instante actual.`,
+    note: 'Datos de un sujeto adulto sin patología, ciclo normalizado. La orientación del pie en el dibujo se calibra para que quede plano en el apoyo medio.',
+    caption: 'Muslo, pierna y pie se dibujan con longitud constante a partir de los ángulos medidos (cadera respecto a la pelvis, rodilla y tobillo). La extremidad izquierda usa los mismos datos desfasados un 50 % del ciclo.',
+    graphs() {
+      return Object.entries(ANG).map(([key, c]) => buildGraph({
+        id: key, name: c.name, w: 760, h: 195, min: c.min, max: c.max, ticks: c.ticks,
+        aria: `Ángulo de ${c.name.toLowerCase()} durante el ciclo`, yTitle: 'Ángulo (°)',
+        sense: [c.dir[0], c.dir[1]], xTitle: 'Ciclo de marcha derecho (%)',
+        bands: [[0, FIN_APOYO]], vlines: [FIN_APOYO],
+        series: [{id:'d', fn: q => periodic(c.d, q), color:'#2865e9'}],
+        head: q => fmtAng.format(periodic(c.d, q)) + '°'
+      }));
+    },
+    insight: p => { const n = inRange(ANG_NOTES, p); return [n[2], n[3]]; },
+    badge: p => inRange(ANG_NOTES, p)[2],
+    readout(p) {
+      const n = inRange(ANG_NOTES, p), g = pose(p);
+      return `<h3>${n[2]} · ángulos articulares al ${p} % del ciclo</h3>
+        <p>Valores de la extremidad derecha en el instante seleccionado; la postura del esquema corresponde exactamente a las curvas.</p>
+        <div class="rel-list">
+          <div class="rel-row"><b>Cadera</b><span>${fmtAng.format(g.hip)}° · ${g.hip >= 0 ? 'flexión' : 'extensión'}</span></div>
+          <div class="rel-row"><b>Rodilla</b><span>${fmtAng.format(g.knee)}° · ${g.knee > 1 ? 'flexión' : 'extensión completa'}</span></div>
+          <div class="rel-row"><b>Tobillo</b><span>${fmtAng.format(g.ankle)}° · ${g.ankle >= 0 ? 'dorsiflexión' : 'flexión plantar'}</span></div>
+        </div>
+        <div class="convs">
+          <div class="conv"><b>Cadera</b><span>Flexión positiva; extensión negativa. Ángulo del muslo respecto a la pelvis (la pelvis tiene una inclinación anterior de ~15°).</span></div>
+          <div class="conv"><b>Rodilla</b><span>Flexión positiva; 0° indica extensión completa.</span></div>
+          <div class="conv"><b>Tobillo</b><span>Dorsiflexión positiva; flexión plantar negativa (ángulo relativo pierna-pie).</span></div>
+        </div>`;
+    }
+  },
+
+  grf: {
+    kicker: 'Marcha · cinética externa', title: 'Fuerzas de reacción del suelo', pill: 'Fuerza (BW)',
+    intro: 'La fuerza se expresa en veces el peso corporal (BW). En la componente anteroposterior, los valores positivos indican frenado y los negativos, propulsión. Las franjas azules señalan los dos periodos de doble apoyo.',
+    note: 'El pie izquierdo repite la misma curva desfasada un 50 % del ciclo (línea discontinua). Círculos rellenos: pie derecho; círculos huecos: pie izquierdo.',
+    caption: 'El centro de presión (punto en el suelo) se estima a partir del momento plantarflexor del tobillo y la fuerza de reacción, y se limita a la superficie del pie. Las flechas azul y roja son las componentes vertical y anteroposterior (con escalas distintas).',
+    legend: `<span style="color:#2865e9"><i></i>Vertical</span><span style="color:#c9323f"><i></i>Anteroposterior</span><span><i></i>Pie derecho</span><span><i class="dash"></i>Pie izquierdo</span>`,
+    graphs() {
+      const mkS = (id, datos, color) => [
+        {id: id + 'R', fn: q => fuerza(datos, phaseR(q)), color, mr: 4.5},
+        {id: id + 'L', fn: q => fuerza(datos, phaseL(q)), color, dash: '7 5', mr: 5.5, hollow: true}
+      ];
+      return [buildGraph({
+        id: 'grf', w: 760, h: 300, min: -.4, max: 1.2, step: .5,
+        ticks: [-.4,-.2,0,.2,.4,.6,.8,1,1.2], aria: 'Curvas bilaterales de fuerza de reacción del suelo durante el ciclo derecho',
+        yTitle: 'Fuerza (BW)', xTitle: 'Ciclo de marcha derecho (%)',
+        bands: [[0, DESPEGUE_IZQ], [DESFASE_IZQ, FIN_APOYO]], vlines: [DESPEGUE_IZQ, DESFASE_IZQ, FIN_APOYO],
+        series: [...mkS('v', GRF_V, '#2865e9'), ...mkS('a', GRF_AP, '#c9323f')]
+      })];
+    },
+    insight(p) {
+      const b = bandaDe(p);
+      const names = ['Primer doble apoyo','Apoyo simple derecho','Segundo doble apoyo','Apoyo simple izquierdo'];
+      const ev = (p === 0 || p === 100) ? 'Contacto de talón derecho' : p === DESPEGUE_IZQ ? 'Despegue izquierdo' : p === DESFASE_IZQ ? 'Contacto de talón izquierdo' : p === FIN_APOYO ? 'Despegue derecho' : '';
+      let txt;
+      if (p === 0 || p === 100) txt = 'El talón derecho toca el suelo y comienza el primer doble apoyo. El pie izquierdo aún empuja con el antepié. La carga del pie que acaba de contactar parte de cero.';
+      else if (p === DESPEGUE_IZQ) txt = 'El pie izquierdo despega por los dedos. Su fuerza llega a cero y comienza el apoyo simple derecho.';
+      else if (p === DESFASE_IZQ) txt = 'El talón izquierdo toca el suelo y comienza el segundo doble apoyo. El pie derecho sigue en contacto por el antepié. La fuerza izquierda parte de cero y aumenta a medida que recibe carga.';
+      else if (p === FIN_APOYO) txt = 'El pie derecho despega por los dedos. Su fuerza llega a cero y comienza el apoyo simple izquierdo.';
+      else txt = [
+        'La carga pasa del antepié izquierdo al pie derecho. La fuerza vertical derecha aumenta mientras la izquierda desciende.',
+        'Solo el pie derecho recibe fuerza de reacción del suelo. Su componente anteroposterior pasa del frenado a la propulsión.',
+        'El pie izquierdo recibe carga mientras el pie derecho termina de impulsar y se descarga.',
+        'Solo el pie izquierdo recibe fuerza de reacción del suelo. La pierna derecha oscila hacia el próximo contacto.'
+      ][b];
+      return [ev ? `${ev} · ${names[b]}` : names[b], txt];
+    },
+    badge(p) { return ['Primer doble apoyo','Apoyo simple derecho','Segundo doble apoyo','Apoyo simple izquierdo'][bandaDe(p)]; },
+    readout(p) {
+      const qd = phaseR(p), qi = phaseL(p);
+      return `<h3>Fuerzas en el instante seleccionado</h3>
+        <span class="tipo">${this.badge(p)}</span>
+        <table>
+          <thead><tr><th scope="col">Pie</th><th scope="col" class="az">Vertical</th><th scope="col" class="ro">Anteroposterior</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Derecho</th><td>${fmtBW.format(fuerza(GRF_V, qd))} BW</td><td>${fmtBW.format(fuerza(GRF_AP, qd))} BW</td></tr>
+            <tr><th scope="row">Izquierdo</th><td>${fmtBW.format(fuerza(GRF_V, qi))} BW</td><td>${fmtBW.format(fuerza(GRF_AP, qi))} BW</td></tr>
+          </tbody>
+        </table>
+        <div class="convs">
+          <div class="conv"><b>Vertical</b><span>Flecha azul hacia arriba. Dos picos (~1,0 BW) al aceptar y al impulsar el peso, con un valle en el apoyo medio.</span></div>
+          <div class="conv"><b>Antero-posterior</b><span>Flecha roja. Hacia atrás: frenado (positivo). Hacia delante: propulsión (negativo).</span></div>
+        </div>`;
+    }
+  },
+
+  mom: {
+    kicker: 'Marcha · cinética interna', title: 'Momentos de fuerza articulares (internos)', pill: 'N·m/kg',
+    intro: 'Las tres gráficas comparten el mismo porcentaje del ciclo. Los círculos huecos señalan los cambios de signo. Positivo: extensión; negativo: flexión.',
+    note: 'El momento de tobillo se presenta con la convención del gráfico: positivo (extensor/plantarflexor) y negativo (flexor/dorsiflexor). Datos de un sujeto adulto sin patología, en N·m/kg.',
+    caption: 'Flechas curvas: momento interno de cada articulación de la extremidad derecha; cuanto mayor es el momento, mayores son el radio y el ángulo del arco. Rojo: extensión (o plantarflexión); verde: flexión (o dorsiflexión). Flecha azul: vector resultante de la fuerza de reacción del suelo, que pasa por el centro de presión. Los momentos internos equilibran el momento de este vector respecto a cada articulación.',
+    graphs() {
+      return Object.entries(MOM).map(([key, c]) => buildGraph({
+        id: key, name: c.name, w: 760, h: 170, min: c.min, max: c.max, ticks: c.ticks,
+        aria: `Momento articular de ${c.name.toLowerCase()} durante el ciclo`, yTitle: 'Momento (N·m/kg)',
+        sense: c.sense, xTitle: 'Ciclo de marcha derecho (%)',
+        bands: [[0, FIN_APOYO]], vlines: [FIN_APOYO],
+        series: [{id:'d', fn: q => interp(c.d, q), color:'#2865e9'}],
+        extra: zeroCrossings(c.d).map(q => `<circle cx="__X(${q.toFixed(2)})" cy="__Y0" r="3.4" fill="#fff" stroke="#2865e9" stroke-width="1.5"><title>Cambio de signo ≈ ${q.toFixed(1)} %</title></circle>`).join(''),
+        head: q => { const v = interp(c.d, q); return `${fmtMom(v)} N·m/kg · ${momentWord(key, v)}`; }
+      }));
+    },
+    insight(p) { const d = inRange(MOM_DESC, p); return [d[2], d[3]]; },
+    badge(p) { return inRange(MOM_PHASES, p)[2]; },
+    readout(p) {
+      const ph = inRange(MOM_PHASES, p)[2];
+      const row = (nombre, key) => { const v = interp(MOM[key].d, p); return `<div class="rel-row"><b>${nombre}</b><span>${momentWord(key, v)} · ${fmtMom(v)} N·m/kg</span></div>`; };
+      return `<h3>${ph} · momentos internos en ${p} % del ciclo</h3>
+        <p>Las flechas del esquema muestran el sentido asociado al <b>momento interno</b>; las etiquetas indican su valor en el instante seleccionado.</p>
+        <div class="rel-list">${row('Cadera','hip')}${row('Rodilla','knee')}${row('Tobillo','ankle')}</div>
+        <div class="convs">
+          <div class="conv"><b>Cadera</b><span>Positivo: extensor. Negativo: flexor.</span></div>
+          <div class="conv"><b>Rodilla</b><span>Positivo: extensor. Negativo: flexor.</span></div>
+          <div class="conv"><b>Tobillo</b><span>Positivo: extensor/plantarflexor. Negativo: flexor/dorsiflexor, según la convención de la figura.</span></div>
+        </div>`;
+    }
+  }
+};
+
+/* Esquemas de referencia por fases (Olney, 2005) — solo en la pestaña de momentos */
+function updateReference(p) {
+  const refs = [
+    {a:0, b:0, name:'Contacto inicial', x:0, y:34, w:286, h:352},
+    {a:5, b:MID_SUPPORT - 1, name:'Respuesta a la carga · referencia de pie plano', x:286, y:34, w:284, h:352},
+    {a:MID_SUPPORT, b:40, name:'Apoyo medio', x:570, y:34, w:288, h:352},
+    {a:41, b:48, name:'Despegue de talón', x:858, y:34, w:291, h:352},
+    {a:49, b:FIN_APOYO - 1, name:'Despegue de dedos', x:1149, y:34, w:300, h:352}
+  ];
+  const ref = refs.find(q => p >= q.a && p <= q.b), box = $('#phaseHighlight'), badge = $('#referenceBadge');
+  if (ref) {
+    box.style.display = '';
+    for (const [k, v] of [['x', ref.x], ['y', ref.y], ['width', ref.w], ['height', ref.h]]) box.setAttribute(k, v);
+    badge.textContent = ref.name;
+  } else {
+    box.style.display = 'none';
+    badge.textContent = p < 5 ? 'Transición hacia pie plano' : p < FIN_APOYO ? 'Transición del momento de rodilla' : 'Oscilación · sin GRFV';
+  }
+}
+
+/* ===================================================================
+   ESTADO Y RENDER
+   =================================================================== */
+const range = $('#cycleRange');
+let tab = 'ang', timer = null, playing = false;
+
+function buildTab() {
+  const T = TABS[tab];
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  $('#panel').setAttribute('aria-labelledby', 'tab-' + tab);
+  $('#gKicker').textContent = T.kicker; $('#gTitle').textContent = T.title; $('#gPill').textContent = T.pill;
+  $('#gIntro').textContent = T.intro; $('#gNote').textContent = T.note; $('#figCaption').textContent = T.caption;
+  const lg = $('#gLegend'); lg.hidden = !T.legend; lg.innerHTML = T.legend || '';
+  $('#vecToggle').classList.toggle('on', tab === 'grf');
+  $('#refCard').hidden = tab !== 'mom';
+  activeGraphs = [];
+  $('#graphs').innerHTML = T.graphs().join('');
+  render();
+}
+
+/* `cur` es el instante exacto (decimal, para animar con fluidez); `pi` es el % entero que se muestra en textos */
+let cur = 0;
+function render() {
+  const p = cur, pi = Math.round(cur), T = TABS[tab];
+  $('#percentRead').textContent = pi;
+  $('#phaseBadge').textContent = T.badge(pi);
+
+  /* figura común */
+  const gR = pose(phaseR(p)), gL = pose(phaseL(p));
+  const wR = legWeight(p), hipY = GROUND - (wR * gR.bottom + (1 - wR) * gL.bottom);
+  const hip = {x: HIP_X, y: hipY};
+  const r = drawLeg('R', gR, hip), l = drawLeg('L', gL, hip);
+  /* pelvis: línea inclinada según la inclinación pélvica (anterior = delante hacia abajo) */
+  const pt = rad(gR.pelvis), pdx = Math.cos(pt) * 28, pdy = Math.sin(pt) * 28;
+  $('#pelvisLine').setAttribute('d', `M${(hip.x - pdx).toFixed(1)} ${(hip.y - pdy).toFixed(1)}L${(hip.x + pdx).toFixed(1)} ${(hip.y + pdy).toFixed(1)}`);
+  for (const id of ['hipJoint', 'hipDot']) setC(id, hip);
+  $('#groundTicks').setAttribute('stroke-dashoffset', hipWorldX(p).toFixed(2));
+
+  /* superposiciones según pestaña */
+  const vec = $('#vectores').checked;
+  const vg = $('#vectors'), mg = $('#momArrows'), jl = $('#jointLabels');
+  vg.innerHTML = ''; mg.innerHTML = ''; jl.innerHTML = '';
+
+  if (tab === 'grf') {
+    for (const [leg, q, st] of [[l, phaseL(p), STYLES.L], [r, phaseR(p), STYLES.R]]) {
+      if (q >= FIN_APOYO) continue;
+      const cop = centerOfPressure(leg, q);
+      if (vec) {
+        const v = fuerza(GRF_V, q), a = fuerza(GRF_AP, q);
+        if (v > .02) vg.appendChild(line(cop, {x: cop.x, y: cop.y - 80 * v}, {stroke:'#2865e9', 'stroke-width':3, 'marker-end':'url(#arrV)'}));
+        if (Math.abs(a) > .02) vg.appendChild(line(cop, {x: cop.x - 150 * a, y: cop.y}, {stroke:'#c9323f', 'stroke-width':3, 'marker-end':'url(#arrA)'}));
+      }
+      vg.appendChild(mk('circle', {cx:cop.x, cy:cop.y, r:4, fill: st === STYLES.R ? '#203c60' : '#fff', stroke: st === STYLES.R ? '#203c60' : '#356b71', 'stroke-width':2}));
+    }
+  }
+
+  if (tab === 'mom') {
+    /* vector resultante de la fuerza de reacción (misma escala en ambas componentes): los momentos
+       internos equilibran el momento de este vector respecto a cada articulación */
+    const qr = phaseR(p);
+    const tamGRF=250/G;
+    if (qr < FIN_APOYO && samp(GRF_V, qr) / G > .03) {
+      const cop = centerOfPressure(r, qr), k = tamGRF;
+      vg.appendChild(line(cop, {x: cop.x + k * samp(GRF_FX, qr), y: cop.y - k * samp(GRF_V, qr)}, {stroke:'#2865e9', 'stroke-width':5.5, 'stroke-linecap':'butt', 'marker-end':'url(#arrR)'}));
+      vg.appendChild(mk('circle', {cx:cop.x, cy:cop.y, r:4, fill:'#2865e9', stroke:'#fff', 'stroke-width':1.5}));
+    }
+    /* Arco circular centrado en la articulación: con el momento crecen el radio y el ángulo que abarca.
+       Rojo = extensión (+), verde = flexión (−). Sentido horario en cadera (+), rodilla (−) y tobillo (+). */
+    const joints = [
+      ['hip',   r.H,  'Cadera',  .75, -90, v => v > 0],
+      ['knee',  r.K,  'Rodilla', .60,   0, v => v < 0],
+      ['ankle', r.An, 'Tobillo', 1.45, -45, v => v > 0]
+    ];
+    for (const [key, J, nombre, maxRef, mid, isCW] of joints) {
+      const v = interp(MOM[key].d, p), a = Math.abs(v);
+      if (a >= .05) {
+        const ratio = clamp(a / maxRef, .15, 1);
+        const R = 14 + 32 * ratio, span = 40 + 200 * ratio;          // radio (px) y amplitud del arco (°)
+        const dir = isCW(v) ? 1 : -1, col = v > 0 ? '#d62f3a' : '#1f9d55';
+        const a0 = rad(mid - dir * span / 2), a1 = rad(mid + dir * span / 2);
+        const d = `M${(J.x + R * Math.cos(a0)).toFixed(1)} ${(J.y + R * Math.sin(a0)).toFixed(1)} A${R.toFixed(1)} ${R.toFixed(1)} 0 ${span > 180 ? 1 : 0} ${dir > 0 ? 1 : 0} ${(J.x + R * Math.cos(a1)).toFixed(1)} ${(J.y + R * Math.sin(a1)).toFixed(1)}`;
+        mg.appendChild(mk('path', {d, fill:'none', stroke:col, 'stroke-width':(2.4 + 2.4 * ratio).toFixed(1), 'stroke-linecap':'round', 'marker-end': v > 0 ? 'url(#momExt)' : 'url(#momFlex)'}));
+      }
+      addLabel(jl, J, `${nombre} ${fmtMom(v)}`);
+    }
+  }
+  if (tab === 'ang') {
+    addLabel(jl, r.H, `Cadera ${fmtAng.format(gR.hip)}°`);
+    addLabel(jl, r.K, `Rodilla ${fmtAng.format(gR.knee)}°`);
+    addLabel(jl, r.An, `Tobillo ${fmtAng.format(gR.ankle)}°`);
+  }
+
+  /* texto, gráficas y controles */
+  const [it, tx] = T.insight(pi);
+  $('#obsTitle').textContent = it; $('#obsText').textContent = tx;
+  $('#readout').innerHTML = T.readout(pi);
+  updateGraphs(p);
+  if (tab === 'mom') updateReference(pi);
+  const b = bandaDe(pi);
+  document.querySelectorAll('.banda button').forEach(x => x.setAttribute('aria-current', +x.dataset.banda === b));
+  document.querySelectorAll('.phase-btn').forEach(x => x.classList.toggle('active', +x.dataset.p === pi));
+}
+
+function addLabel(group, J, text) {
+  const t = mk('text', {x: J.x - 17, y: J.y + 4, 'text-anchor':'end', 'font-size':11, 'font-weight':700, fill:'#34465c', stroke:'#fff', 'stroke-width':3, 'paint-order':'stroke'});
+  t.textContent = text;
+  group.appendChild(t);
+}
+
+/* ===================================================================
+   CONTROLES COMUNES
+   =================================================================== */
+const goTo = p => { cur = clamp(p, 0, 100); range.value = Math.round(cur); render(); };
+const SPEED = 12;                       // % del ciclo por segundo (ciclo completo ≈ 8 s)
+let lastTs = 0;
+function frame(ts) {
+  if (!playing) return;
+  if (lastTs) cur = (cur + Math.min(ts - lastTs, 100) / 1000 * SPEED) % 100;
+  lastTs = ts;
+  range.value = Math.round(cur);
+  render();
+  timer = requestAnimationFrame(frame);
+}
+function stop() {
+  playing = false; cancelAnimationFrame(timer); timer = null; lastTs = 0;
+  $('#playIcon').textContent = '▶'; $('#playText').textContent = 'Reproducir';
+}
+$('#playBtn').addEventListener('click', () => {
+  if (playing) { stop(); return; }
+  playing = true; $('#playIcon').textContent = 'Ⅱ'; $('#playText').textContent = 'Pausar';
+  timer = requestAnimationFrame(frame);
+});
+$('#backBtn').addEventListener('click', () => goTo(Math.round(cur) - 1));
+$('#forwardBtn').addEventListener('click', () => goTo(Math.round(cur) + 1));
+range.addEventListener('input', () => goTo(+range.value));
+range.addEventListener('wheel', e => { e.preventDefault(); goTo(Math.round(cur) + (e.deltaY > 0 ? 1 : -1)); }, {passive:false});
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => goTo(+b.dataset.p)));
+$('#vectores').addEventListener('change', render);
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; buildTab(); }));
+$('.tabs').addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.stopPropagation();
+  const keys = Object.keys(TABS), i = keys.indexOf(tab);
+  tab = keys[(i + (e.key === 'ArrowRight' ? 1 : keys.length - 1)) % keys.length];
+  buildTab(); $('#tab-' + tab).focus();
+});
+document.addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target === range || e.target.closest('.tabs')) return;
+  e.preventDefault();
+  goTo(Math.round(cur) + (e.key === 'ArrowRight' ? 1 : -1));
+});
+
+/* Enlace directo opcional: Marcha-Integrada.html#tab=grf&p=30 */
+{
+  const q = new URLSearchParams(location.hash.slice(1));
+  if (TABS[q.get('tab')]) tab = q.get('tab');
+  if (q.has('p')) { cur = clamp(parseInt(q.get('p'), 10) || 0, 0, 100); range.value = cur; }
+}
+buildTab();
+})();
+</script>
+</body>
+</html>
