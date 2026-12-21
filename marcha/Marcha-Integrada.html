@@ -112,7 +112,7 @@ th.az{color:var(--blue)}th.ro{color:var(--red)}
 .source b{color:#617189}
 [hidden]{display:none!important}
 
-@media(max-width:980px){
+@media(max-width:880px){
   .layout{grid-template-columns:1fr}
   .left{position:static}
   .stage svg{max-height:300px}
@@ -177,7 +177,6 @@ th.az{color:var(--blue)}th.ro{color:var(--red)}
 
       <section class="card control-card" aria-label="Control del ciclo">
         <div class="controlrow">
-          <div class="pct"><span id="percentRead">0</span>% del ciclo <span id="phaseBadge" class="phase">Contacto inicial</span></div>
           <div class="buttons">
             <button type="button" class="btn" id="backBtn" aria-label="Retroceder un porcentaje">‹</button>
             <button type="button" class="btn play" id="playBtn"><span id="playIcon">▶</span> <span id="playText">Reproducir</span></button>
@@ -186,6 +185,7 @@ th.az{color:var(--blue)}th.ro{color:var(--red)}
         </div>
         <input id="cycleRange" class="range" type="range" min="0" max="100" step="1" value="0" aria-label="Porcentaje del ciclo de marcha de la extremidad derecha">
         <div class="range-labels"><span>0 % · contacto</span><span id="toLabel">60 % · despegue</span><span>100 %</span></div>
+        <div class="pct"><span id="percentRead">0</span>% del ciclo <span id="phaseBadge" class="phase">Contacto inicial</span></div>
         <span class="strip-title">Apoyos en el ciclo de la extremidad derecha (%)</span>
         <div class="banda" id="banda" role="group" aria-label="Periodos de apoyo">
         </div>
@@ -784,7 +784,7 @@ function stop() {
 }
 $('#playBtn').addEventListener('click', () => {
   if (playing) { stop(); return; }
-  playing = true; $('#playIcon').textContent = 'Ⅱ'; $('#playText').textContent = 'Pausar';
+  playing = true; $('#playIcon').textContent = '❚❚'; $('#playText').textContent = 'Pausar';
   timer = requestAnimationFrame(frame);
 });
 $('#backBtn').addEventListener('click', () => goTo(Math.round(cur) - 1));
