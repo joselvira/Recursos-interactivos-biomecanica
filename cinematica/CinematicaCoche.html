@@ -1,0 +1,637 @@
+<div style="display: flex; flex-direction: column; gap: 15px; max-width: 1100px; width: 100%; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); margin: 0 auto; box-sizing: border-box; font-family: Arial, sans-serif;">
+
+    <!-- FILA SUPERIOR: CONTROLES + GRÁFICA -->
+    <div style="display: flex; flex-direction: row; gap: 20px; align-items: stretch; flex-wrap: wrap; width: 100%;">
+
+        <!-- PANEL DE CONTROL (IZQUIERDA) -->
+        <div style="width: 280px; min-width: 260px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; background: #fdfdfd; padding: 15px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box;">
+            <button id="btnStartStop" style="padding: 10px 16px; font-weight: bold; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 15px;">Iniciar</button>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <strong>Modo de control:</strong>
+                <label style="display: block; margin-bottom: 6px; cursor: pointer; font-size: 14px;"><input type="radio" name="mode" value="desplazamiento" checked=""> Desplazamiento</label>
+                <label style="display: block; margin-bottom: 6px; cursor: pointer; font-size: 14px;"><input type="radio" name="mode" value="velocidad"> Velocidad</label>
+                <label style="display: block; margin-bottom: 6px; cursor: pointer; font-size: 14px;"><input type="radio" name="mode" value="aceleracion"> Aceleración</label>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label for="trackBar"><strong>Mando de control:</strong></label>
+                <input type="range" id="trackBar" min="-100" max="100" value="0" style="width: 100%; cursor: pointer;">
+                <div style="text-align: center; font-weight: bold;" id="sliderValDisplay">0</div>
+            </div>
+
+            <div style="margin-top: auto; font-size: 14px; background: #eef2f5; padding: 10px; border-radius: 4px; display: flex; flex-direction: column; gap: 4px;">
+                <div>Desplazamiento (m): <strong id="txtDesplazamiento">0</strong></div>
+                <div>Distancia (m): <strong id="txtDistancia">0</strong></div>
+            </div>
+        </div>
+
+        <!-- GRÁFICA (DERECHA Y ALTA) -->
+        <div style="flex: 1; min-width: 320px; height: 340px; position: relative; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 8px; box-sizing: border-box;">
+            <canvas id="graphCanvas" style="display: block; width: 100%; height: 100%;"></canvas>
+        </div>
+    </div>
+
+    <!-- FILA INFERIOR: ANIMACIÓN DEL COCHE -->
+    <div style="width: 100%;">
+        <canvas id="animCanvas" width="1000" height="300" style="width: 100%; height: 300px; border: 1px solid #ccc; border-radius: 6px; display: block; box-sizing: border-box;"></canvas>
+    </div>
+</div>
+
+<script>
+    let autoStartDone = false;   // la primera vez que se mueve el mando, la marcha se activa sola
+    let isRunning = false;      // la aplicación arranca parada: hay que pulsar «Iniciar»
+    let mode = 'desplazamiento';
+    let time = 0;
+    let lastTimestamp = performance.now();
+
+    let posX = 0;
+    let desplazamiento = 0;
+    let distancia = 0;
+    let velocX = 0;
+    let acelerX = 0;
+
+    let sliderVal = 0;
+    let desplazAnterior = 0;
+
+    let vHist = new Array(8).fill(0);
+    let aHist = new Array(14).fill(0);
+
+    // PALETA DE COLORES FIEL AL DIBUJO (Declaradas al inicio)
+    const COLOR_BASE = '#ff6634';      // Naranja terracota
+    const COLOR_SOMBRA = '#9a0000';    // Granate / Rojo oscuro
+    const COLOR_CLARO = '#ff9934';     // Naranja claro brillante
+
+    // DIBUJOS DEL COCHE (cada uno con la misma altura y el cuerpo centrado, para poder intercambiarlos sin saltos)
+    const carImgs = {};
+    for (const k of ['atras', 'parado', 'adelante']) { carImgs[k] = new Image(); carImgs[k].src = 'img/coche-' + k + '.png'; }
+    const CAR_SCALE = 1;      // tamaño del coche en el lienzo (1 = tamaño original del dibujo)
+    const CAR_V_THR = 0.5;      // velocidad (en unidades del mando) por encima de la cual se cambia de «parado» a marcha atrás/adelante
+    const ARROW_SEP = 9;        // separación vertical (px) de cada flecha respecto al centro del coche (v arriba, a abajo), para que no se solapen
+
+    // PATRÓN DE CACTUS A DISTANCIAS Y TAMAÑOS IRREGULARES
+    const cactusPattern = [
+        { relX: 70,  type: 1, scale: 1.2 }, // Grande con 2 brazos
+        { relX: 220, type: 2, scale: 0.75 }, // Pequeño de 1 brazo
+        { relX: 380, type: 3, scale: 1.10 }, // Racimo mediano
+        { relX: 590, type: 1, scale: 0.85 }, // Mediano 2 brazos
+        { relX: 740, type: 2, scale: 1.3 }, // Muy grande 1 brazo
+        { relX: 380, type: 3, scale: 0.5 }, // Racimo pequeño
+        { relX: 70,  type: 1, scale: 1.4 }, // Grande con 2 brazos
+    ];
+    const cactusPatternWidth = 1050;
+
+    const btnStartStop = document.getElementById('btnStartStop');
+    const trackBar = document.getElementById('trackBar');
+    const sliderValDisplay = document.getElementById('sliderValDisplay');
+    const txtDesplazamiento = document.getElementById('txtDesplazamiento');
+    const txtDistancia = document.getElementById('txtDistancia');
+    const radiosMode = document.querySelectorAll('input[name="mode"]');
+    const animCanvas = document.getElementById('animCanvas');
+    const ctx = animCanvas.getContext('2d');
+
+    // GRÁFICA (dibujada directamente en un <canvas>, sin librerías externas): ventana móvil de 5 s con dos ejes verticales
+    const graphCanvas = document.getElementById('graphCanvas');
+    const gctx = graphCanvas.getContext('2d');
+    const WINDOW_S = 5;                                   // segundos visibles
+    const SERIES = [
+        { name: 'Velocidad',  color: '#0056b3', min: -100, max: 100, step: 20, side: 'left',  title: 'Velocidad (-100 a +100)', t: [], v: [] },
+        { name: 'Aceleración', color: '#d9534f', min: -20,  max: 20,  step: 5,  side: 'right', title: 'Aceleración',            t: [], v: [] }
+    ];
+    function pushSample(i, t, v) {
+        const S = SERIES[i]; S.t.push(t); S.v.push(v);
+        while (S.t.length > 2 && S.t[1] < t - WINDOW_S - 1) { S.t.shift(); S.v.shift(); }   // descarta lo que ya no se ve
+    }
+    function drawChart() {
+        const cssW = graphCanvas.clientWidth, cssH = graphCanvas.clientHeight, dpr = window.devicePixelRatio || 1;
+        if (!cssW || !cssH) return;
+        if (graphCanvas.width !== Math.round(cssW * dpr) || graphCanvas.height !== Math.round(cssH * dpr)) { graphCanvas.width = Math.round(cssW * dpr); graphCanvas.height = Math.round(cssH * dpr); }
+        const g = gctx;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, cssW, cssH);
+        const ML = 52, MR = 52, MT = 30, MB = 38, pw = cssW - ML - MR, ph = cssH - MT - MB;
+        const x1 = Math.max(WINDOW_S, time), x0 = x1 - WINDOW_S;
+        const X = t => ML + pw * (t - x0) / WINDOW_S;
+        const Yof = (S, v) => MT + ph * (S.max - v) / (S.max - S.min);
+        g.font = '12px Arial'; g.lineWidth = 1;
+        // rejilla y eje izquierdo (velocidad); el eje derecho (aceleración) comparte las mismas líneas horizontales
+        const S0 = SERIES[0], S1 = SERIES[1];
+        for (let v = S0.min; v <= S0.max + 1e-9; v += S0.step) {
+            const y = Yof(S0, v);
+            g.strokeStyle = v === 0 ? '#9aa5b1' : '#e5e9ef'; g.beginPath(); g.moveTo(ML, y); g.lineTo(ML + pw, y); g.stroke();
+            g.fillStyle = S0.color; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(v, ML - 6, y);
+        }
+        for (let v = S1.min; v <= S1.max + 1e-9; v += S1.step) {
+            g.fillStyle = S1.color; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(v, ML + pw + 6, Yof(S1, v));
+        }
+        // eje x: marcas cada segundo
+        g.textAlign = 'center'; g.textBaseline = 'top';
+        for (let t = Math.ceil(x0); t <= x1 + 1e-9; t++) {
+            const x = X(t);
+            g.strokeStyle = '#eef1f5'; g.beginPath(); g.moveTo(x, MT); g.lineTo(x, MT + ph); g.stroke();
+            g.fillStyle = '#444'; g.fillText(t, x, MT + ph + 5);
+        }
+        g.strokeStyle = '#9aa5b1'; g.strokeRect(ML, MT, pw, ph);
+        g.fillStyle = '#444'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('Tiempo (s)', ML + pw / 2, cssH - 4);
+        // títulos de los ejes
+        g.save(); g.textAlign = 'center'; g.textBaseline = 'top';
+        g.translate(12, MT + ph / 2); g.rotate(-Math.PI / 2); g.fillStyle = S0.color; g.fillText(S0.title, 0, -4); g.restore();
+        g.save(); g.textAlign = 'center'; g.textBaseline = 'bottom';
+        g.translate(cssW - 12, MT + ph / 2); g.rotate(Math.PI / 2); g.fillStyle = S1.color; g.fillText(S1.title, 0, 4); g.restore();
+        // curvas (recortadas al área de la gráfica)
+        g.save(); g.beginPath(); g.rect(ML, MT, pw, ph); g.clip();
+        g.lineWidth = 2.5; g.lineJoin = 'round';
+        for (const S of SERIES) {
+            if (!S.t.length) continue;
+            g.strokeStyle = S.color; g.beginPath();
+            for (let i = 0; i < S.t.length; i++) { const x = X(S.t[i]), y = Yof(S, S.v[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+            g.stroke();
+        }
+        g.restore();
+        // leyenda
+        g.font = '13px Arial'; g.textBaseline = 'middle'; g.textAlign = 'left';
+        let lx = ML + pw / 2 - 100;
+        for (const S of SERIES) { g.strokeStyle = S.color; g.lineWidth = 3; g.beginPath(); g.moveTo(lx, 14); g.lineTo(lx + 22, 14); g.stroke(); g.fillStyle = '#444'; g.fillText(S.name, lx + 28, 14); lx += 28 + g.measureText(S.name).width + 22; }
+    }
+
+    function setRunning(on, resetRef = true) {
+        isRunning = on;
+        if (on && resetRef) desplazAnterior = sliderVal;   // al reanudar no se cuenta como movimiento lo que se haya movido el mando en pausa
+        btnStartStop.textContent = isRunning ? 'Pausar' : 'Reanudar';
+        btnStartStop.style.backgroundColor = isRunning ? '#007bff' : '#28a745';
+    }
+    btnStartStop.addEventListener('click', () => { autoStartDone = true; setRunning(!isRunning); });
+
+    radiosMode.forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            mode = e.target.value;
+            velocX = 0;
+            acelerX = 0;
+            desplazAnterior = 0;
+            vHist.fill(0);
+            aHist.fill(0);
+
+            if (mode === 'desplazamiento') {
+                trackBar.min = -100; trackBar.max = 100; trackBar.value = 0;
+            } else if (mode === 'velocidad') {
+                trackBar.min = -100; trackBar.max = 100; trackBar.value = 0;
+            } else if (mode === 'aceleracion') {
+                trackBar.min = -100; trackBar.max = 100; trackBar.value = 0;
+            }
+            sliderVal = parseInt(trackBar.value);
+            sliderValDisplay.textContent = sliderVal;
+        });
+    });
+
+    trackBar.addEventListener('input', (e) => {
+        sliderVal = parseFloat(e.target.value);
+        sliderValDisplay.textContent = sliderVal;
+        if (!autoStartDone) { autoStartDone = true; setRunning(true, false); }   // primer movimiento del mando: arranca
+    });
+
+    function loop(timestamp) {
+        let dt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+
+        if (isRunning && dt > 0) {
+            if (dt > 0.1) dt = 0.016;
+            time += dt;
+
+            if (mode === 'desplazamiento') {
+                let diff = sliderVal - desplazAnterior;
+                let vInst = dt > 0 ? (diff / dt) * 0.1 : 0;
+
+                vHist.shift(); vHist.push(vInst);
+                const vPrev = velocX;
+                velocX = vHist.reduce((a, b) => a + b, 0) / vHist.length;
+                if (diff === 0) velocX = 0;
+
+                // aceleración = variación de la velocidad (suavizada) entre dos fotogramas consecutivos
+                let aInst = dt > 0 ? (velocX - vPrev) / dt : 0;
+                aHist.shift(); aHist.push(aInst);
+                acelerX = (aHist.reduce((a, b) => a + b, 0) / aHist.length) / 30;
+                if (velocX === 0) acelerX = 0;
+
+                let deltaD = diff * 0.5;
+                desplazamiento += deltaD;
+                distancia += Math.abs(deltaD);
+                posX -= deltaD * 12;
+                desplazAnterior = sliderVal;
+
+            } else if (mode === 'velocidad') {
+                let prevVel = velocX;
+                velocX = sliderVal;
+                acelerX = (velocX - prevVel) / (dt * 30);
+
+                let deltaD = velocX * dt * 1.5;
+                desplazamiento += deltaD;
+                distancia += Math.abs(deltaD);
+                posX -= deltaD * 10;
+
+            } else if (mode === 'aceleracion') {
+                acelerX = sliderVal / 10;
+                velocX += acelerX * dt * 4.0;
+
+                if (velocX >= 100) {
+                    velocX = 100;
+                    if (sliderVal > 0) {
+                        sliderVal = 0;
+                        trackBar.value = 0;
+                        sliderValDisplay.textContent = '0';
+                        acelerX = 0;
+                    }
+                }
+                else if (velocX <= -100) {
+                    velocX = -100;
+                    if (sliderVal < 0) {
+                        sliderVal = 0;
+                        trackBar.value = 0;
+                        sliderValDisplay.textContent = '0';
+                        acelerX = 0;
+                    }
+                }
+
+                let deltaD = velocX * dt * 1.5;
+                desplazamiento += deltaD;
+                distancia += Math.abs(deltaD);
+                posX -= deltaD * 10;
+            }
+
+            txtDesplazamiento.textContent = desplazamiento.toFixed(0);
+            txtDistancia.textContent = distancia.toFixed(0);
+
+            pushSample(0, time, velocX);
+            pushSample(1, time, acelerX);
+        }
+
+        render();
+        drawChart();
+        requestAnimationFrame(loop);
+    }
+
+    // DIBUJO DE MONTAÑA CON CUMBRE CHATA
+    function dibujarMontana(ctx, x, baseY, width, height, topWidthRatio = 0.35, baseColor = COLOR_BASE, shadowColor = COLOR_SOMBRA, lightColor = COLOR_CLARO) {
+        const topWidth = width * topWidthRatio;
+        const leftSlopeWidth = (width - topWidth) * 0.42;
+        const rightSlopeWidth = width - topWidth - leftSlopeWidth;
+
+        const xBaseLeft = x;
+        const xTopLeft = x + leftSlopeWidth;
+        const xTopRight = xTopLeft + topWidth;
+        const xBaseRight = x + width;
+        const topY = baseY - height;
+
+        // 1. CUERPO BASE
+        ctx.fillStyle = baseColor;
+        ctx.beginPath();
+        ctx.moveTo(xBaseLeft, baseY);
+
+        ctx.quadraticCurveTo(
+            xBaseLeft + leftSlopeWidth * 0.4, baseY - height * 0.35,
+            xTopLeft, topY
+        );
+        ctx.quadraticCurveTo(
+            xTopLeft + topWidth * 0.5, topY - height * 0.02,
+            xTopRight, topY + height * 0.01
+        );
+        ctx.lineTo(xTopRight+topWidth*0.1, topY + height * 0.2);
+        // ctx.quadraticCurveTo(
+        //     xTopRight + rightSlopeWidth * 0.45, topY + height * 0.3,
+        //     xTopRight+topwidth*0.1, topY + height * 0.51
+        // );
+        ctx.quadraticCurveTo(
+            xTopRight + rightSlopeWidth * 0.45, topY + height * 0.3,
+            xBaseRight, baseY
+        );
+
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. SOMBRA
+        ctx.fillStyle = shadowColor;
+        ctx.beginPath();
+        ctx.moveTo(xBaseLeft + leftSlopeWidth * 0.08, baseY);
+
+        ctx.quadraticCurveTo(
+            xBaseLeft + leftSlopeWidth * 0.4, baseY - height * 0.35,
+            xTopLeft, topY
+        );
+        ctx.quadraticCurveTo(
+            xTopLeft + topWidth * 0.3, topY + height * 0.02,
+            xTopLeft + topWidth * 0.25, topY + height * 0.18
+        );
+        ctx.quadraticCurveTo(
+            xBaseLeft + leftSlopeWidth * 0.75, baseY - height * 0.35,
+            xBaseLeft + leftSlopeWidth * 0.8, baseY
+        );
+
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. REFLEJOS
+        ctx.fillStyle = lightColor;
+        ctx.beginPath();
+        ctx.moveTo(xTopLeft + topWidth * 0.35, topY - height*0.01 );
+        ctx.lineTo(xTopRight, topY + height * 0.01);
+        ctx.lineTo(xTopRight+topWidth*0.1, topY + height * 0.2);
+        ctx.quadraticCurveTo(
+            xTopRight + rightSlopeWidth * 0.4, topY + height * 0.3,
+            xTopRight + rightSlopeWidth * 0.5, topY + height * 0.5
+        );
+        ctx.lineTo(xTopLeft + topWidth * 1.1, topY + height * 0.45);
+        // ctx.lineTo(xTopLeft + topWidth * 0.4, topY + height*0.1 );
+        
+        ctx.quadraticCurveTo(
+            xTopLeft + topWidth * 0.9, topY + height*0.2,
+            xTopLeft + topWidth * 0.4, topY + height*0.1
+        );
+
+        // ctx.quadraticCurveTo(
+        //     xTopRight + rightSlopeWidth * 0.3, topY + height * 0.45,
+        //     xTopRight - topWidth * 0.1, topY + height * 0.52
+        // );
+        // ctx.quadraticCurveTo(
+        //     xTopLeft + topWidth * 0.65, topY + height * 0.1,
+        //     xTopLeft + topWidth * 0.45, topY + height * 0.08
+        // );
+        
+        
+        ctx.closePath();
+        ctx.fill();
+
+        // ctx.beginPath();
+        // ctx.moveTo(xTopRight, topY + height * 0.08);
+        // ctx.quadraticCurveTo(
+        //     xTopRight + rightSlopeWidth * 0.4, topY + height * 0.35,
+        //     xTopRight + rightSlopeWidth * 0.65, topY + height * 0.55
+        // );
+        // ctx.quadraticCurveTo(
+        //     xTopRight + rightSlopeWidth * 0.3, topY + height * 0.45,
+        //     xTopRight - topWidth * 0.1, topY + height * 0.22
+        // );
+        // ctx.closePath();
+        // ctx.fill();
+    }
+
+    // NUBES: cada forma es una unión de círculos [x, y, radio] sobre una base plana (y = 0 es la base)
+    const CLOUD_SHAPES = {
+        ancha:  { c: [[0,-12,12],[22,-24,20],[52,-28,24],[82,-20,18],[104,-12,12]], x0: 0, x1: 104, h: 14 },
+        pequena:{ c: [[0,-9,9],[16,-18,14],[34,-12,12]],                           x0: 0, x1: 34,  h: 9 },
+        alargada:{ c: [[0,-8,8],[15,-10,12],[30,-12,16],[50,-14,17],[74,-12,13],[95,-9,12]], x0: 0, x1: 108, h: 8 },
+        alta:   { c: [[0,-14,14],[25,-34,21],[50,-48,28],[78,-36,22],[108,-20,18],[5,-18,16]], x0: 0, x1: 98, h: 28 }
+    };
+    // Patrón repetido de nubes (x relativa, y de la base, forma, escala): distintos tamaños, formas y alturas
+    const cloudPattern = [
+        { x: 30,  y: 78,  shape: 'ancha',    scale: 1.0 },
+        { x: 230, y: 50,  shape: 'pequena',  scale: 0.9 },
+        { x: 360, y: 105, shape: 'alargada', scale: 1.15 },
+        { x: 590, y: 85,  shape: 'alta',     scale: 0.8 },
+        { x: 740, y: 48,  shape: 'ancha',    scale: 0.6 },
+        { x: 860, y: 110, shape: 'pequena',  scale: 0.65 }
+    ];
+    const cloudPatternWidth = 1000;
+    // Sombreado suave gris en la parte inferior izquierda de la nube (degradado difuminado hacia el blanco)
+    const CLOUD_SHADOW = {
+        color: 'rgb(150, 156, 168)',   // gris de la sombra
+        dx: 2, dy: 9,                  // cuánto se desplaza la zona blanca hacia arriba-derecha (px): más desplazamiento = sombra más ancha
+        blur: 17                       // difuminado de la transición gris → blanco (px)
+    };
+    function drawCloud(cx, baseY, shape, scale) {
+        const S = CLOUD_SHAPES[shape];
+        const path = (ox, oy) => {
+            ctx.beginPath();
+            for (const [x, y, r] of S.c) { ctx.moveTo(cx + ox + (x + r) * scale, baseY + oy + y * scale); ctx.arc(cx + ox + x * scale, baseY + oy + y * scale, r * scale, 0, Math.PI * 2); }
+            ctx.rect(cx + ox + S.x0 * scale, baseY + oy - S.h * scale, (S.x1 - S.x0) * scale, S.h * scale);
+        };
+        ctx.save();
+        path(0, 0); ctx.clip();                                        // todo se dibuja dentro de la silueta de la nube
+        ctx.fillStyle = CLOUD_SHADOW.color; path(0, 0); ctx.fill();    // fondo gris
+        ctx.fillStyle = '#ffffff';                                     // nube blanca desplazada, con el borde difuminado:
+        ctx.shadowColor = '#ffffff'; ctx.shadowBlur = CLOUD_SHADOW.blur * scale;
+        path(CLOUD_SHADOW.dx * scale, -CLOUD_SHADOW.dy * scale); ctx.fill();   // deja un sombreado gris abajo-izquierda
+        ctx.restore();
+    }
+
+    // FUNCIÓN DE CACTUS REDONDEADOS DE 3 TIPOS
+    function drawCactus(ctx, cx, cy, type = 1, scale = 1.0) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        
+        ctx.strokeStyle = '#047a0c';
+        ctx.fillStyle = '#047a0c';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (type === 1) { 
+            // TIPO 1: Saguaro clásico con 2 brazos redondeados
+            ctx.lineWidth = 7.5;
+
+            // Tronco central
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -32);
+            ctx.stroke();
+
+            // Brazo izquierdo
+            ctx.beginPath();
+            ctx.moveTo(0, -16);
+            ctx.lineTo(-9, -16);
+            ctx.lineTo(-9, -26);
+            ctx.stroke();
+
+            // Brazo derecho
+            ctx.beginPath();
+            ctx.moveTo(0, -11);
+            ctx.lineTo(9, -11);
+            ctx.lineTo(9, -21);
+            ctx.stroke();
+
+        } else if (type === 2) { 
+            // TIPO 2: Cactus asimétrico de 1 brazo largo
+            ctx.lineWidth = 7;
+
+            // Tronco central
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -28);
+            ctx.stroke();
+
+            // Brazo derecho largo
+            ctx.beginPath();
+            ctx.moveTo(0, -12);
+            ctx.lineTo(10, -12);
+            ctx.lineTo(10, -25);
+            ctx.stroke();
+
+        } else if (type === 3) { 
+            // TIPO 3: Racimo de 3 columnas redondeadas
+            // Columna principal
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -26);
+            ctx.stroke();
+
+            // Columna izquierda corta
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(-6.5, 0);
+            ctx.lineTo(-6.5, -16);
+            ctx.stroke();
+
+            // Columna derecha mediana
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(6.5, 0);
+            ctx.lineTo(6.5, -20);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    // function drawCactus(cx, cy) {
+    //     ctx.fillStyle = '#047a0c';
+    //     ctx.fillRect(cx - 4, cy - 30, 8, 30);
+    //     ctx.fillRect(cx - 12, cy - 20, 10, 4);
+    //     ctx.fillRect(cx - 12, cy - 28, 4, 10);
+    //     ctx.fillRect(cx + 2, cy - 16, 10, 4);
+    //     ctx.fillRect(cx + 8, cy - 24, 4, 10);
+    // }
+
+    function render() {
+        ctx.clearRect(0, 0, animCanvas.width, animCanvas.height);
+
+        const w = animCanvas.width;
+        const h = animCanvas.height;
+        const roadHeight = 70;
+        const roadY = h - roadHeight;
+
+        // 1. CIELO
+        ctx.fillStyle = '#00b5ff';
+        ctx.fillRect(0, 0, w, roadY);
+
+        // 2. PLANO NUBES (Parallax 10%)
+        let cloudOffset = (posX * 0.1) % cloudPatternWidth;
+        if (cloudOffset > 0) cloudOffset -= cloudPatternWidth;
+
+        for (let x = cloudOffset - cloudPatternWidth; x < w + cloudPatternWidth; x += cloudPatternWidth) {
+            const fx = Math.floor(x);
+            for (const c of cloudPattern) drawCloud(fx + c.x, c.y, c.shape, c.scale);
+        }
+
+        // 3. PLANO MONTAÑAS DESÉRTICAS (Parallax 25%)
+        const mountainWidth = 600;
+        let mountainOffset = (posX * 0.25) % mountainWidth;
+        if (mountainOffset > 0) mountainOffset -= mountainWidth;
+
+        for (let x = mountainOffset - mountainWidth; x < w + mountainWidth; x += mountainWidth) {
+            let fx = Math.floor(x);
+
+            // Franja de horizonte terracota
+            ctx.fillStyle = COLOR_BASE;
+            ctx.fillRect(fx, roadY - 35, mountainWidth + 2, 35);
+
+            // Montaña Principal (Grande - Izquierda, chatura 0.35)
+            dibujarMontana(ctx, fx + 20, roadY - 18, 260, 170, 0.35, COLOR_BASE, COLOR_SOMBRA, COLOR_CLARO);
+
+            // Montaña Secundaria (Pequeña - Derecha, chatura 0.30)
+            dibujarMontana(ctx, fx + 350, roadY - 13, 170, 100, 0.30, COLOR_BASE, COLOR_SOMBRA, COLOR_CLARO);
+        }
+
+        // 4. PLANO CACTUS REDONDEADOS E IRREGULARES (Parallax 60%)
+        let cactusOffset = (posX * 0.6) % cactusPatternWidth;
+        if (cactusOffset > 0) cactusOffset -= cactusPatternWidth;
+
+        for (let x = cactusOffset - cactusPatternWidth; x < w + cactusPatternWidth; x += cactusPatternWidth) {
+            let fx = Math.floor(x);
+            for (let item of cactusPattern) {
+                drawCactus(ctx, fx + item.relX, roadY-8, item.type, item.scale);
+            }
+        }
+
+        // // 4. PLANO CACTUS (Parallax 60%)
+        // const cactusWidth = 400;
+        // let cactusOffset = (posX * 0.6) % cactusWidth;
+        // if (cactusOffset > 0) cactusOffset -= cactusWidth;
+
+        // for (let x = cactusOffset - cactusWidth; x < w + cactusWidth; x += cactusWidth) {
+        //     let fx = Math.floor(x);
+        //     drawCactus(fx + 90, roadY);
+        //     drawCactus(fx + 270, roadY);
+        // }
+
+        // 5. PLANO CARRETERA (Velocidad 100%)
+        ctx.fillStyle = '#3a3a3a';
+        ctx.fillRect(0, roadY, w, roadHeight);
+
+        const roadWidth = 500;
+        let roadOffset = posX % roadWidth;
+        if (roadOffset > 0) roadOffset -= roadWidth;
+
+        for (let x = roadOffset - roadWidth; x < w + roadWidth; x += roadWidth) {
+            let fx = Math.floor(x);
+            ctx.fillStyle = '#f1c40f';
+            ctx.fillRect(fx + 50, roadY + 32, 120, 6);
+            ctx.fillRect(fx + 300, roadY + 32, 120, 6);
+        }
+
+        // 6. RENDER COCHE (dibujos img/coche-*.png: marcha atrás / parado / hacia delante)
+        const carX = w / 2;
+        const wheelY = roadY + 56;                         // y de la base de las ruedas (apoyo en la carretera)
+        const img = velocX > CAR_V_THR ? carImgs.adelante : (velocX < -CAR_V_THR ? carImgs.atras : carImgs.parado);
+        const carH = img.naturalHeight * CAR_SCALE, carW = img.naturalWidth * CAR_SCALE;
+
+        // Sombra del coche
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(carX, wheelY - 2, carW * 0.42, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (img.complete && img.naturalWidth) ctx.drawImage(img, carX - carW / 2, wheelY - carH, carW, carH);
+
+        const arrowY = wheelY - carH * 0.38;     // centro del cuerpo del coche
+
+        // Vectores de Velocidad (Azul) y Aceleración (Rojo)
+        if (Math.abs(velocX) > 0.1) {
+            drawArrow(carX, arrowY - ARROW_SEP, carX + velocX * 2.2, arrowY - ARROW_SEP, '#0317fc');
+        }
+        if (Math.abs(acelerX) > 0.1) {
+            drawArrow(carX, arrowY + ARROW_SEP, carX + acelerX * 8, arrowY + ARROW_SEP, '#fc0303');
+        }
+    }
+
+    /* Flechas de los vectores: línea con la punta en «V» (dos líneas en ángulo) y un resplandor blanco por detrás
+       para que se vean sobre el coche. Se configuran aquí: */
+    const VEC = {
+        width: 5,          // grosor de la línea (px)
+        headLen: 16,       // longitud de cada línea de la punta (px)
+        headAngle: 28,     // ángulo de la punta (grados)
+        glowColor: '#ffffff', glowExtra: 6, glowOpacity: 0.75, glowBlur: 1
+    };
+    function drawArrow(x1, y1, x2, y2, color) {
+        const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1) return;
+        const ux = (x2 - x1) / L, uy = (y2 - y1) / L, ang = VEC.headAngle * Math.PI / 180;
+        const hl = Math.min(VEC.headLen, L * 0.6), c = Math.cos(ang), sn = Math.sin(ang);
+        const path = () => {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+            ctx.moveTo(x2 - hl * (ux * c - uy * sn), y2 - hl * (uy * c + ux * sn));
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x2 - hl * (ux * c + uy * sn), y2 - hl * (uy * c - ux * sn));
+        };
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        // resplandor: la misma flecha, más gruesa, blanca y difuminada
+        ctx.globalAlpha = VEC.glowOpacity; ctx.strokeStyle = VEC.glowColor; ctx.lineWidth = VEC.width + VEC.glowExtra;
+        ctx.shadowColor = VEC.glowColor; ctx.shadowBlur = VEC.glowBlur * 2;
+        path(); ctx.stroke();
+        // flecha
+        ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.strokeStyle = color; ctx.lineWidth = VEC.width;
+        path(); ctx.stroke();
+        ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+</script>
